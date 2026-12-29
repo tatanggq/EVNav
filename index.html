@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="EVNav Pro">
-    <link rel="manifest" id="pwa-manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;EVNav Pro&quot;,&quot;short_name&quot;:&quot;EVNav Pro&quot;,&quot;start_url&quot;:&quot;.&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;%230B0F19&quot;,&quot;theme_color&quot;:&quot;%2310B981&quot;,&quot;orientation&quot;:&quot;portrait&quot;,&quot;icons&quot;:[{&quot;src&quot;:&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2310B981'/%3E%3Cpath d='M108 32L52 108h42l-10 52 56-76h-42l10-52z' fill='white'/%3E%3C/svg%3E&quot;,&quot;sizes&quot;:&quot;192x192&quot;,&quot;type&quot;:&quot;image/svg+xml&quot;}]}">
+    <link rel="manifest" id="pwa-manifest" href="./manifest.json">
     <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2310B981'/%3E%3Cpath d='M108 32L52 108h42l-10 52 56-76h-42l10-52z' fill='white'/%3E%3C/svg%3E">
     
     <!-- Tailwind CSS -->
@@ -423,8 +423,8 @@
                         <input type="range" id="input-load-kg" min="100" max="250" step="5" value="160" class="flex-1" oninput="updateSettingLabels()">
                     </div>
                     <div class="flex gap-2 mt-2">
-                        <button type="button" onclick="setLoadKg(160)" class="flex-1 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300 hover:bg-slate-700 transition">Harian (160 kg)</button>
-                        <button type="button" onclick="setLoadKg(205)" class="flex-1 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-[10px] font-bold text-amber-400 hover:bg-amber-500/30 transition">Mudik / Berat (205 kg)</button>
+                        <button type="button" id="load-btn-160" onclick="setLoadKg(160)" class="flex-1 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300 hover:bg-slate-700 transition">Harian (160 kg)</button>
+                        <button type="button" id="load-btn-205" onclick="setLoadKg(205)" class="flex-1 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300 hover:bg-slate-700 transition">Mudik / Berat (205 kg)</button>
                     </div>
                     <p class="text-[11px] text-slate-400 mt-1">Beban lebih berat otomatis menurunkan estimasi jarak aman (<strong id="label-effective-range" class="text-emerald-400">70 km</strong>).</p>
                 </div>
@@ -460,7 +460,7 @@
                 </div>
 
                 <!-- Save Button -->
-                <button onclick="saveSettings()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition">
+                <button id="btn-save-settings" onclick="saveSettings()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition">
                     Simpan Pengaturan
                 </button>
             </div>
@@ -1355,12 +1355,33 @@
             document.getElementById('input-load-kg').value = state.loadWeightKg;
             document.getElementById('input-cutoff').value = state.bmsCutoffPct;
             selectSpare(state.safetySparePct);
+            resetSaveButtonUI();
             updateSettingLabels();
             document.getElementById('settings-modal').classList.remove('hidden');
         }
 
+        function closeSettings() {
+            document.getElementById('settings-modal').classList.add('hidden');
+            resetSaveButtonUI();
+        }
+
+        function setBatteryTo100() {
+            document.getElementById('input-batt-pct').value = 100;
+            resetSaveButtonUI();
+            updateSettingLabels();
+        }
+
+        function resetSaveButtonUI() {
+            const btnSave = document.getElementById('btn-save-settings');
+            if (btnSave) {
+                btnSave.innerText = 'Simpan Pengaturan';
+                btnSave.className = 'w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition';
+            }
+        }
+
         function setLoadKg(kg) {
             document.getElementById('input-load-kg').value = kg;
+            resetSaveButtonUI();
             updateSettingLabels();
         }
 
@@ -1369,6 +1390,7 @@
             let val = parseInt(el.value) || 0;
             val = Math.min(max, Math.max(min, val + delta));
             el.value = val;
+            resetSaveButtonUI();
             updateSettingLabels();
         }
 
@@ -1384,6 +1406,7 @@
                 b2.className = 'py-2.5 rounded-xl font-bold text-sm border transition bg-amber-500/20 border-amber-500 text-amber-400';
                 b1.className = 'py-2.5 rounded-xl font-bold text-sm border transition bg-slate-800 border-slate-700 text-slate-300';
             }
+            resetSaveButtonUI();
             updateSettingLabels();
         }
 
@@ -1399,6 +1422,18 @@
             document.getElementById('label-safe-limit').innerText = `${cutoff + tempSpare}%`;
             document.getElementById('label-load-kg').innerText = `${loadKg} kg`;
             document.getElementById('label-effective-range').innerText = `${effRange.toFixed(1)} km`;
+
+            // Warna tombol beban (kuning/amber hanya jika tepat 160 kg atau 205 kg)
+            const lb160 = document.getElementById('load-btn-160');
+            const lb205 = document.getElementById('load-btn-205');
+            if (lb160 && lb205) {
+                lb160.className = loadKg === 160
+                    ? 'flex-1 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500 text-[10px] font-bold text-amber-400 transition'
+                    : 'flex-1 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300 hover:bg-slate-700 transition';
+                lb205.className = loadKg === 205
+                    ? 'flex-1 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500 text-[10px] font-bold text-amber-400 transition'
+                    : 'flex-1 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300 hover:bg-slate-700 transition';
+            }
         }
 
         function saveSettings() {
@@ -1410,7 +1445,13 @@
 
             persistSettings();
             updateUI();
-            closeSettings();
+
+            // Ubah warna & teks tombol tanpa menutup modal (tutup lewat tombol X)
+            const btnSave = document.getElementById('btn-save-settings');
+            if (btnSave) {
+                btnSave.innerText = 'Tersimpan ✓';
+                btnSave.className = 'w-full py-3.5 rounded-xl bg-emerald-800 border border-emerald-400 text-white font-bold text-sm shadow-lg transition';
+            }
             showToast('Kalibrasi baterai & beban berhasil disimpan!');
         }
 
