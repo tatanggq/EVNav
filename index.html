@@ -1261,11 +1261,8 @@
             }
         }
 
-        function openInGoogleMaps() {
-            if (state.waypoints.length === 0) {
-                showToast('Tambahkan titik tujuan terlebih dahulu.');
-                return;
-            }
+        function getGoogleMapsUrl() {
+            if (state.waypoints.length === 0) return '';
             const origin = `${state.userLat},${state.userLng}`;
             let destination, intermediate = [];
 
@@ -1282,7 +1279,15 @@
             if (intermediate.length > 0) {
                 gmapsUrl += `&waypoints=${encodeURIComponent(intermediate.join('|'))}`;
             }
+            return gmapsUrl;
+        }
 
+        function openInGoogleMaps() {
+            if (state.waypoints.length === 0) {
+                showToast('Tambahkan titik tujuan terlebih dahulu.');
+                return;
+            }
+            const gmapsUrl = getGoogleMapsUrl();
             persistSessionState();
             window.open(gmapsUrl, '_blank');
             showToast('Membuka Google Maps — EVNav tetap tersimpan!');
@@ -1782,7 +1787,10 @@
             const line3 = extras.length > 0 ? extras.join(', ') : 'Tanpa biaya tambahan';
             const line4 = `Total ${formatRp(finalTotal)}`;
             const line5 = pickupKm > 3 ? `Jemput ${pickupKm}km menunggu konfirmasi driver` : `Jemput <=3km gratis menunggu konfirmasi driver`;
-            lastFareWaText = `${line1}\n${line2}\n${line3}\n${line4}\n${line5}`;
+            const gmapsLink = getGoogleMapsUrl();
+            lastFareWaText = gmapsLink
+                ? `${line1}\n${line2}\n${line3}\n${line4}\n${line5}\nRute Google Maps:\n${gmapsLink}`
+                : `${line1}\n${line2}\n${line3}\n${line4}\n${line5}`;
         }
 
         function sendFareToWhatsApp() {
