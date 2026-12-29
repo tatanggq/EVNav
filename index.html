@@ -678,6 +678,13 @@
             startSpeedAnimator();
             updateUI();
 
+            // Sembunyikan tombol install jika sudah berjalan sebagai aplikasi PWA (standalone)
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            if (isStandalone) {
+                const installBtn = document.getElementById('btn-install-pwa');
+                if (installBtn) installBtn.classList.add('hidden');
+            }
+
             if (state.waypoints.length > 0) {
                 renderWaypointMarkers();
                 recalculateMultiRoute();
