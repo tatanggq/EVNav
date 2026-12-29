@@ -1284,6 +1284,12 @@
                 }).addTo(map);
 
                 map.fitBounds(routeLayer.getBounds(), { padding: [50, 50] });
+                // Jika ada >= 2 titik, otomatis isi Jarak Jemput dari leg 0 (Driver -> Titik 1)
+                if (state.waypoints.length >= 2 && state.routeLegDistancesKm.length > 0 && state.lockedPickupKm === null) {
+                    const autoPickup = parseFloat(state.routeLegDistancesKm[0].toFixed(1));
+                    const pickupInput = document.getElementById('fare-pickup-km');
+                    if (pickupInput) pickupInput.value = autoPickup;
+                }
                 updateRouteRemainingUI();
                 updateRouteBatteryCheck();
             } catch (err) {
@@ -1725,9 +1731,24 @@
         }
 
         function calculateFare() {
-            const legs = (state.routeLegDistancesKm && state.routeLegDistancesKm.length > 0)
+            const allLegs = (state.routeLegDistancesKm && state.routeLegDistancesKm.length > 0)
                 ? state.routeLegDistancesKm
                 : (state.routeDistanceKm ? [state.routeDistanceKm] : [0]);
+
+            // Karena aplikasi dipakai driver: jika ada >= 2 titik, leg 0 (Driver -> Titik 1) adalah Jarak Jemput,
+            // dan segmen berbayar baru dimulai dari Titik 1 -> Titik 2 dst.
+            const hasPickupLeg = state.waypoints.length >= 2 && allLegs.length >= 2;
+            const pickupInput = document.getElementById('fare-pickup-km');
+            const autoPickupKm = hasPickupLeg ? parseFloat(allLegs[0].toFixed(1)) : 0;
+            const pickupKm = state.lockedPickupKm !== null
+                ? state.lockedPickupKm
+                : (hasPickupLeg ? autoPickupKm : (parseFloat(pickupInput?.value) || 0));
+
+            if (pickupInput && state.lockedPickupKm === null && hasPickupLeg) {
+                pickupInput.value = autoPickupKm;
+            }
+
+            const legs = hasPickupLeg ? allLegs.slice(1) : allLegs;
 
             const timeStr = document.getElementById('fare-time').value || '12:00';
             const night = isNightHour(timeStr);
@@ -1735,7 +1756,6 @@
 
             const isBonceng = fareService === 'qbike' && document.getElementById('fare-bonceng').checked;
             const cargoExtraPerLeg = fareService !== 'qbike' ? (parseInt(document.getElementById('fare-cargo').value) || 0) : 0;
-            const pickupKm = parseFloat(document.getElementById('fare-pickup-km').value) || 0;
 
             let sumBase = 0, sumNight = 0, sumBonceng = 0, sumCargo = 0;
             const lines = [], waSegLines = [];
@@ -1743,8 +1763,9 @@
             legs.forEach((km, i) => {
                 const distFare = km <= 4.5 ? 9500 : 9500 + ((km - 4.5) * 2000);
                 sumBase += distFare;
-                lines.push(`<div class="flex justify-between"><span>Segmen ${i + 1} (${km.toFixed(1)} km)</span><span>${formatRp(distFare)}</span></div>`);
-                waSegLines.push(`• Segmen ${i + 1} (${km.toFixed(1)} km): ${formatRp(distFare)}`);
+                const segLabel = hasPickupLeg ? `Segmen ${i + 1} (T${i + 1}→T${i + 2})` : `Segmen ${i + 1}`;
+                lines.push(`<div class="flex justify-between"><span>${segLabel} (${km.toFixed(1)} km)</span><span>${formatRp(distFare)}</span></div>`);
+                waSegLines.push(`• ${segLabel} (${km.toFixed(1)} km): ${formatRp(distFare)}`);
                 if (night) sumNight += (km <= 12 ? 5000 : distFare * 0.20);
                 if (isBonceng) sumBonceng += (km <= 12 ? 5000 : distFare * 0.25);
                 if (cargoExtraPerLeg > 0) sumCargo += cargoExtraPerLeg;
