@@ -1301,8 +1301,8 @@
         function updateRouteRemainingUI() {
             if (state.routeDistanceKm === null) return;
             const remainingKm = Math.max(0, state.routeDistanceKm - state.tripDistanceKm);
-            const avgSpeed = state.tripDurationSec > 10 ? (state.tripDistanceKm / (state.tripDurationSec / 3600)) : 35;
-            const effSpeed = Math.max(10, Math.min(60, avgSpeed > 5 ? avgSpeed : 35));
+            const avgSpeed = state.tripDurationSec > 10 ? (state.tripDistanceKm / (state.tripDurationSec / 3600)) : 24;
+            const effSpeed = Math.max(10, Math.min(60, avgSpeed > 5 ? avgSpeed : 24));
             const estMinutes = Math.round((remainingKm / effSpeed) * 60);
 
             document.getElementById('route-dist').innerText = remainingKm.toFixed(1);
