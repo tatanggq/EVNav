@@ -605,6 +605,13 @@
             }
         });
 
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const btn = document.getElementById('btn-install-pwa');
+            if (btn) btn.classList.remove('hidden');
+        });
+
         window.addEventListener('appinstalled', () => {
             deferredInstallPrompt = null;
             const btn = document.getElementById('btn-install-pwa');
