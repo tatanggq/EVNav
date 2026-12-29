@@ -530,9 +530,12 @@
                 </div>
 
                 <!-- Radius Jemput -->
-                <div class="flex items-center justify-between bg-slate-900/60 border border-slate-800 rounded-xl p-2.5">
-                    <label class="font-semibold text-slate-300">Jarak Jemput (km)</label>
-                    <input type="number" id="fare-pickup-km" value="0" min="0" max="20" step="0.5" class="w-20 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-right text-white font-mono text-xs" oninput="calculateFare()">
+                <div class="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-2.5">
+                    <div>
+                        <label class="font-bold text-emerald-300 block">Jarak Jemput (km)</label>
+                        <span class="text-[10px] text-emerald-200/80">Gratis ≤3 km • >3 km otomatis +biaya</span>
+                    </div>
+                    <input type="number" id="fare-pickup-km" value="0" min="0" max="20" step="0.5" class="w-20 bg-slate-900 border border-emerald-500/60 rounded-lg px-2 py-1.5 text-right text-emerald-300 font-mono font-bold text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" oninput="calculateFare()">
                 </div>
 
                 <!-- Rincian Perhitungan -->
@@ -1081,6 +1084,23 @@
                         state.userLat += 0.0002;
                         state.userLng += 0.0001;
                         userMarker.setLatLng([state.userLat, state.userLng]);
+
+                        // Sinkronkan Jarak Jemput secara riil 10x mengikuti jarak trip simulasi
+                        if (state.waypoints.length > 0) {
+                            const pickupInput = document.getElementById('fare-pickup-km');
+                            if (pickupInput) {
+                                const prevPickup = parseFloat(pickupInput.value) || 0;
+                                const newPickup = parseFloat(state.tripDistanceKm.toFixed(1));
+                                pickupInput.value = newPickup;
+                                calculateFare();
+                                if (prevPickup <= 3 && newPickup > 3) {
+                                    showToast(`Jarak jemput melewati 3 km (${newPickup} km) — ongkos tambahan aktif!`);
+                                }
+                            }
+                            if (state.isNavigating) {
+                                updateNavStep();
+                            }
+                        }
                     } else {
                         state.currentSpeedKmh = 0;
                     }
@@ -1757,7 +1777,7 @@
                 extras.push(`Paket +${formatRp(sumCargo)}`);
             }
             if (pickupFee > 0) {
-                lines.push(`<div class="flex justify-between text-blue-300"><span>Jemput (${pickupKm} km)</span><span>+${formatRp(pickupFee)}</span></div>`);
+                lines.push(`<div class="flex justify-between text-emerald-300 font-bold"><span>Jemput (${pickupKm} km)</span><span>+${formatRp(pickupFee)}</span></div>`);
                 extras.push(`Jemput +${formatRp(pickupFee)}`);
             }
 
