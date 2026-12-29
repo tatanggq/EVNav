@@ -357,6 +357,10 @@
                     <button onclick="openInGoogleMaps()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20 transition">
                         <i class="ph-bold ph-map-pin-line text-sm"></i> Google Maps
                     </button>
+                    <!-- Tombol Kalkulator Ongkos TatanggaQ Q-Bike / Q-Rim -->
+                    <button onclick="openFareModal()" class="px-3 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-900 text-xs font-extrabold flex items-center justify-center gap-1 shadow-lg shadow-amber-500/20 transition" title="Hitung Ongkos Q-Bike / Q-Rim">
+                        <i class="ph-bold ph-calculator text-sm"></i> Rp
+                    </button>
                 </div>
             </div>
 
@@ -463,7 +467,92 @@
                 <button id="btn-save-settings" onclick="saveSettings()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition">
                     Simpan Pengaturan
                 </button>
-                <p class="text-center text-[10px] font-mono text-slate-500 pt-1">EVNav Pro v1.2</p>
+                <p class="text-center text-[10px] font-mono text-slate-500 pt-1">EVNav Pro v1.3 • TatanggaQ</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fare Calculator Modal (TatanggaQ Q-Bike & Q-Rim) -->
+    <div id="fare-modal" class="hidden fixed inset-0 z-[1050] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-ev-card border border-slate-700 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="flex items-center justify-between p-4 border-b border-slate-800 sticky top-0 bg-ev-card z-10">
+                <div class="flex items-center gap-2">
+                    <i class="ph-fill ph-moped-front text-amber-400 text-xl"></i>
+                    <div>
+                        <h2 class="text-sm font-bold text-white leading-tight">Ongkos TatanggaQ</h2>
+                        <p class="text-[10px] text-slate-400">Q-Bike • Q-Rim • Jastip (Rute Mobil Non-Tol)</p>
+                    </div>
+                </div>
+                <button onclick="closeFareModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-4 space-y-4 text-xs">
+                <!-- Jenis Layanan -->
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button type="button" id="fare-svc-qbike" onclick="setFareService('qbike')" class="py-2 rounded-xl font-bold border transition bg-amber-500/20 border-amber-500 text-amber-400">
+                        Q-Bike
+                    </button>
+                    <button type="button" id="fare-svc-qrim" onclick="setFareService('qrim')" class="py-2 rounded-xl font-bold border transition bg-slate-800 border-slate-700 text-slate-300">
+                        Q-Rim
+                    </button>
+                    <button type="button" id="fare-svc-jastip" onclick="setFareService('jastip')" class="py-2 rounded-xl font-bold border transition bg-slate-800 border-slate-700 text-slate-300">
+                        Jastip
+                    </button>
+                </div>
+
+                <!-- Jam Order (Otomatis deteksi malam 19.01 - 05.59 WIB) -->
+                <div class="flex items-center justify-between bg-slate-900/60 border border-slate-800 rounded-xl p-2.5">
+                    <label class="font-semibold text-slate-300 flex items-center gap-1.5">
+                        <i class="ph-bold ph-clock text-blue-400"></i> Jam Order (WIB)
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <input type="time" id="fare-time" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-white font-mono text-xs" onchange="calculateFare()">
+                        <span id="fare-night-badge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Malam</span>
+                    </div>
+                </div>
+
+                <!-- Opsi Q-Bike: Penumpang -->
+                <div id="fare-opt-qbike" class="flex items-center justify-between bg-slate-900/60 border border-slate-800 rounded-xl p-2.5">
+                    <span class="font-semibold text-slate-300">Boncengan > 1 org duduk</span>
+                    <input type="checkbox" id="fare-bonceng" class="w-4 h-4 accent-amber-500" onchange="calculateFare()">
+                </div>
+
+                <!-- Opsi Q-Rim / Barang -->
+                <div id="fare-opt-qrim" class="hidden bg-slate-900/60 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
+                    <label class="block font-semibold text-slate-300">Berat / Ukuran Barang</label>
+                    <select id="fare-cargo" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white text-xs" onchange="calculateFare()">
+                        <option value="0">Standar (≤10 kg & ≤40cm) — Gratis</option>
+                        <option value="5000">Sedang (11–20 kg / 41–50cm) — +Rp5.000/arah</option>
+                        <option value="10000">Berat (21–30 kg / ekstra) — +Rp10.000/arah</option>
+                    </select>
+                </div>
+
+                <!-- Radius Jemput -->
+                <div class="flex items-center justify-between bg-slate-900/60 border border-slate-800 rounded-xl p-2.5">
+                    <label class="font-semibold text-slate-300">Jarak Jemput (km)</label>
+                    <input type="number" id="fare-pickup-km" value="0" min="0" max="20" step="0.5" class="w-20 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-right text-white font-mono text-xs" oninput="calculateFare()">
+                </div>
+
+                <!-- Rincian Perhitungan -->
+                <div id="fare-breakdown" class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1 text-[11px] font-mono text-slate-300">
+                    <!-- Diisi otomatis oleh JS -->
+                </div>
+
+                <!-- Total Akhir -->
+                <div class="flex items-center justify-between px-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Ongkos (Bulat)</span>
+                    <span id="fare-total-display" class="font-mono text-2xl font-extrabold text-amber-400">Rp0</span>
+                </div>
+
+                <!-- Catatan Konfirmasi -->
+                <p id="fare-note" class="hidden text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2"></p>
+
+                <!-- Tombol Kirim WA -->
+                <button onclick="sendFareToWhatsApp()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition">
+                    <i class="ph-bold ph-whatsapp-logo text-base"></i> Kirim Rangkuman ke WA Driver
+                </button>
             </div>
         </div>
     </div>
@@ -507,6 +596,7 @@
 
             // Navigasi Peta & Multi-Titik (Waypoints)
             routeDistanceKm: null,
+            routeLegDistancesKm: [], // Jarak per segmen/arah untuk hitung tarif PP & multi-titik secara akurat
             isNavigating: false,
             routeSteps: [],
             currentStepIndex: 0,
@@ -1136,6 +1226,9 @@
                 const estMinutes = Math.round((distKm / 35) * 60);
 
                 state.routeDistanceKm = distKm;
+                state.routeLegDistancesKm = (route.legs && route.legs.length > 0)
+                    ? route.legs.map(leg => (leg.distance || 0) / 1000)
+                    : [distKm];
                 state.routeSteps = [];
                 if (route.legs) {
                     route.legs.forEach(leg => {
@@ -1203,6 +1296,7 @@
             state.waypoints = [];
             state.isRoundTrip = false;
             state.routeDistanceKm = null;
+            state.routeLegDistancesKm = [];
             state.routeSteps = [];
             document.getElementById('route-info-card').classList.add('hidden');
             document.getElementById('dest-input').value = '';
@@ -1545,6 +1639,155 @@
             }
 
             requestAnimationFrame(animateSpeed);
+        }
+
+        // --- Kalkulator Ongkos TatanggaQ (Q-Bike / Q-Rim / Jastip) ---
+        let fareService = 'qbike';
+        let lastFareWaText = '';
+
+        function openFareModal() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('fare-time').value = `${hh}:${mm}`;
+            calculateFare();
+            document.getElementById('fare-modal').classList.remove('hidden');
+        }
+
+        function closeFareModal() {
+            document.getElementById('fare-modal').classList.add('hidden');
+        }
+
+        function setFareService(svc) {
+            fareService = svc;
+            const ids = ['qbike', 'qrim', 'jastip'];
+            ids.forEach(id => {
+                const btn = document.getElementById(`fare-svc-${id}`);
+                if (!btn) return;
+                btn.className = id === svc
+                    ? 'py-2 rounded-xl font-bold border transition bg-amber-500/20 border-amber-500 text-amber-400'
+                    : 'py-2 rounded-xl font-bold border transition bg-slate-800 border-slate-700 text-slate-300';
+            });
+            document.getElementById('fare-opt-qbike').classList.toggle('hidden', svc !== 'qbike');
+            document.getElementById('fare-opt-qrim').classList.toggle('hidden', svc === 'qbike');
+            calculateFare();
+        }
+
+        function roundFare(val) {
+            const rem = val % 1000;
+            const base = val - rem;
+            if (rem === 0 || rem === 500) return val;
+            if (rem <= 400) return base + 500;
+            return base + 1000;
+        }
+
+        function formatRp(num) {
+            return 'Rp' + Math.round(num).toLocaleString('id-ID');
+        }
+
+        function isNightHour(timeStr) {
+            if (!timeStr) return false;
+            const [h, m] = timeStr.split(':').map(Number);
+            const totalMin = h * 60 + m;
+            // Jam Malam: 19.01 - 05.59 WIB
+            return totalMin >= (19 * 60 + 1) || totalMin <= (5 * 60 + 59);
+        }
+
+        function calculateFare() {
+            const legs = (state.routeLegDistancesKm && state.routeLegDistancesKm.length > 0)
+                ? state.routeLegDistancesKm
+                : (state.routeDistanceKm ? [state.routeDistanceKm] : [0]);
+
+            const timeStr = document.getElementById('fare-time').value || '12:00';
+            const night = isNightHour(timeStr);
+            document.getElementById('fare-night-badge').classList.toggle('hidden', !night);
+
+            const isBonceng = fareService === 'qbike' && document.getElementById('fare-bonceng').checked;
+            const cargoExtraPerLeg = fareService !== 'qbike' ? (parseInt(document.getElementById('fare-cargo').value) || 0) : 0;
+            const pickupKm = parseFloat(document.getElementById('fare-pickup-km').value) || 0;
+
+            let sumBase = 0;
+            let sumNight = 0;
+            let sumBonceng = 0;
+            let sumCargo = 0;
+            const lines = [];
+
+            legs.forEach((km, i) => {
+                const distFare = km <= 4.5 ? 9500 : 9500 + ((km - 4.5) * 2000);
+                sumBase += distFare;
+                lines.push(`<div class="flex justify-between"><span>Segmen ${i + 1} (${km.toFixed(1)} km)</span><span>${formatRp(distFare)}</span></div>`);
+
+                if (night) {
+                    const nFee = km <= 12 ? 5000 : distFare * 0.20;
+                    sumNight += nFee;
+                }
+                if (isBonceng) {
+                    const bFee = km <= 12 ? 5000 : distFare * 0.25;
+                    sumBonceng += bFee;
+                }
+                if (cargoExtraPerLeg > 0) {
+                    sumCargo += cargoExtraPerLeg;
+                }
+            });
+
+            let pickupFee = 0;
+            if (pickupKm > 3) {
+                pickupFee = Math.max(3000, (pickupKm - 3) * 1500);
+            }
+
+            const extras = [];
+            if (sumNight > 0) {
+                lines.push(`<div class="flex justify-between text-indigo-300"><span>Jam Malam</span><span>+${formatRp(sumNight)}</span></div>`);
+                extras.push(`Malam +${formatRp(sumNight)}`);
+            }
+            if (sumBonceng > 0) {
+                lines.push(`<div class="flex justify-between text-amber-300"><span>Boncengan >1 org</span><span>+${formatRp(sumBonceng)}</span></div>`);
+                extras.push(`Boncengan +${formatRp(sumBonceng)}`);
+            }
+            if (sumCargo > 0) {
+                lines.push(`<div class="flex justify-between text-amber-300"><span>Tambahan Barang</span><span>+${formatRp(sumCargo)}</span></div>`);
+                extras.push(`Paket +${formatRp(sumCargo)}`);
+            }
+            if (pickupFee > 0) {
+                lines.push(`<div class="flex justify-between text-blue-300"><span>Jemput (${pickupKm} km)</span><span>+${formatRp(pickupFee)}</span></div>`);
+                extras.push(`Jemput +${formatRp(pickupFee)}`);
+            }
+
+            const rawTotal = sumBase + sumNight + sumBonceng + sumCargo + pickupFee;
+            const finalTotal = roundFare(rawTotal);
+
+            document.getElementById('fare-breakdown').innerHTML = lines.join('');
+            document.getElementById('fare-total-display').innerText = formatRp(finalTotal);
+
+            const notes = [];
+            if (isBonceng) notes.push('Boncengan >1 org menunggu konfirmasi driver terkait berat & rute.');
+            if (pickupKm > 7) notes.push('Jarak jemput >7 km wajib konfirmasi driver dulu.');
+            if (fareService === 'jastip') notes.push('Jastip belum termasuk jasa belanja, parkir resmi & waktu tunggu.');
+            const noteEl = document.getElementById('fare-note');
+            if (notes.length > 0) {
+                noteEl.innerText = notes.join(' ');
+                noteEl.classList.remove('hidden');
+            } else {
+                noteEl.classList.add('hidden');
+            }
+
+            // Siapkan format template 5 baris WA
+            const svcLabel = fareService === 'qbike' ? (isBonceng ? 'Q-Bike >1 penumpang' : 'Q-Bike 1 penumpang') : (fareService === 'qrim' ? 'Q-Rim kirim paket' : 'Jastip belanja');
+            const totalKm = legs.reduce((a, b) => a + b, 0);
+            const routeText = state.waypoints.length > 0
+                ? `${state.waypoints.map(w => w.name).join(' -> ')}${state.isRoundTrip ? ' -> Kembali' : ''} ${totalKm.toFixed(1)}km ${formatRp(sumBase)}`
+                : `Rute ${totalKm.toFixed(1)}km ${formatRp(sumBase)}`;
+            const line1 = `${timeStr} WIB | ${svcLabel}`;
+            const line2 = routeText;
+            const line3 = extras.length > 0 ? extras.join(', ') : 'Tanpa biaya tambahan';
+            const line4 = `Total ${formatRp(finalTotal)}`;
+            const line5 = pickupKm > 3 ? `Jemput ${pickupKm}km menunggu konfirmasi driver` : `Jemput <=3km gratis menunggu konfirmasi driver`;
+            lastFareWaText = `${line1}\n${line2}\n${line3}\n${line4}\n${line5}`;
+        }
+
+        function sendFareToWhatsApp() {
+            const url = `https://wa.me/6285934602965?text=${encodeURIComponent(lastFareWaText)}`;
+            window.open(url, '_blank');
         }
     </script>
 </body>
