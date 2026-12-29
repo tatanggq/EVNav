@@ -487,7 +487,8 @@
             isTracking: false,      // Status Start / Pause Trip
             tripDistanceKm: 0,      // Jarak tempuh trip saat ini (km)
             tripDurationSec: 0,     // Durasi trip aktif (detik)
-            currentSpeedKmh: 0,     // Kecepatan saat ini (km/j)
+            currentSpeedKmh: 0,     // Kecepatan target terbaru dari GPS (km/j)
+            displayedSpeedKmh: 0,   // Kecepatan yang dihaluskan untuk tampilan (km/j)
             maxSpeedKmh: 0,         // Kecepatan tertinggi selama trip
             
             // GPS
@@ -500,6 +501,9 @@
             userLng: 107.5886,
             
             // Simulasi (untuk uji coba tanpa harus keluar rumah)
+            simMode: false,
+            simInterval: null,
+
             // Navigasi Peta & Multi-Titik (Waypoints)
             routeDistanceKm: null,
             isNavigating: false,
@@ -514,6 +518,30 @@
         let waypointMarkers = [];
         let timerInterval = null;
         let deferredInstallPrompt = null;
+        let speedAnimStarted = false;
+
+        // Loop animasi halus agar angka speedometer meluncur responsif seperti speedometer asli
+        function startSpeedAnimator() {
+            if (speedAnimStarted) return;
+            speedAnimStarted = true;
+            const speedEl = document.getElementById('speed-display');
+            function tick() {
+                const diff = state.currentSpeedKmh - state.displayedSpeedKmh;
+                if (Math.abs(diff) > 0.05) {
+                    state.displayedSpeedKmh += diff * 0.25;
+                } else {
+                    state.displayedSpeedKmh = state.currentSpeedKmh;
+                }
+                if (speedEl) {
+                    const val = Math.round(state.displayedSpeedKmh);
+                    if (speedEl.innerText !== String(val)) {
+                        speedEl.innerText = val;
+                    }
+                }
+                requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+        }
 
         // Tangkap event install PWA dari browser (Android Chrome / Edge)
         window.addEventListener('beforeinstallprompt', (e) => {
@@ -551,6 +579,7 @@
             loadSessionState();
             initMap();
             initGPS();
+            startSpeedAnimator();
             updateUI();
 
             // Pulihkan rute & status trip jika user sebelumnya keluar (misal buka Google Maps)
@@ -712,7 +741,7 @@
                 onGpsError,
                 {
                     enableHighAccuracy: true,
-                    maximumAge: 1000,
+                    maximumAge: 0,      // Selalu ambil sinyal GPS paling segar (kurangi delay)
                     timeout: 10000
                 }
             );
@@ -1286,8 +1315,7 @@
 
         // --- Pembaruan Seluruh Tampilan UI ---
         function updateUI() {
-            // 1. Speedometer
-            document.getElementById('speed-display').innerText = Math.round(state.currentSpeedKmh);
+            // 1. Speedometer (kecepatan utama dihaluskan lewat requestAnimationFrame)
             document.getElementById('max-speed').innerText = Math.round(state.maxSpeedKmh);
 
             // 2. Kalkulasi Batas Aman & Remapping Persentase (0% di layar = Batas Aman riil)
