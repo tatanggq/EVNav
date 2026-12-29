@@ -1003,7 +1003,8 @@
             requestWakeLock();
             clearInterval(timerInterval);
             timerInterval = setInterval(() => {
-                state.tripDurationSec++;
+                // Saat Mode Simulasi aktif, durasi ikut dipercepat 10x agar sinkron dengan jarak & rata-rata kecepatan
+                state.tripDurationSec += state.simMode ? 10 : 1;
                 persistSessionState();
                 updateUI();
             }, 1000);
@@ -1716,11 +1717,13 @@
             let sumBonceng = 0;
             let sumCargo = 0;
             const lines = [];
+            const waSegLines = [];
 
             legs.forEach((km, i) => {
                 const distFare = km <= 4.5 ? 9500 : 9500 + ((km - 4.5) * 2000);
                 sumBase += distFare;
                 lines.push(`<div class="flex justify-between"><span>Segmen ${i + 1} (${km.toFixed(1)} km)</span><span>${formatRp(distFare)}</span></div>`);
+                waSegLines.push(`• Segmen ${i + 1} (${km.toFixed(1)} km): ${formatRp(distFare)}`);
 
                 if (night) {
                     const nFee = km <= 12 ? 5000 : distFare * 0.20;
@@ -1769,28 +1772,38 @@
             if (pickupKm > 7) notes.push('Jarak jemput >7 km wajib konfirmasi driver dulu.');
             if (fareService === 'jastip') notes.push('Jastip belum termasuk jasa belanja, parkir resmi & waktu tunggu.');
             const noteEl = document.getElementById('fare-note');
-            if (notes.length > 0) {
-                noteEl.innerText = notes.join(' ');
-                noteEl.classList.remove('hidden');
-            } else {
-                noteEl.classList.add('hidden');
+            if (noteEl) {
+                if (notes.length > 0) {
+                    noteEl.innerText = notes.join(' ');
+                    noteEl.classList.remove('hidden');
+                } else {
+                    noteEl.innerText = '';
+                    noteEl.classList.add('hidden');
+                }
             }
-
-            // Siapkan format template 5 baris WA
+            // Siapkan format pesan WA lengkap dengan salam pembuka & rincian per segmen
+            const greeting = `Assalamu'alaikum / Permisi Kak, saya mau pesan orderan TatanggaQ. Berikut rinciannya:`;
             const svcLabel = fareService === 'qbike' ? (isBonceng ? 'Q-Bike >1 penumpang' : 'Q-Bike 1 penumpang') : (fareService === 'qrim' ? 'Q-Rim kirim paket' : 'Jastip belanja');
             const totalKm = legs.reduce((a, b) => a + b, 0);
             const routeText = state.waypoints.length > 0
-                ? `${state.waypoints.map(w => w.name).join(' -> ')}${state.isRoundTrip ? ' -> Kembali' : ''} ${totalKm.toFixed(1)}km ${formatRp(sumBase)}`
-                : `Rute ${totalKm.toFixed(1)}km ${formatRp(sumBase)}`;
-            const line1 = `${timeStr} WIB | ${svcLabel}`;
-            const line2 = routeText;
-            const line3 = extras.length > 0 ? extras.join(', ') : 'Tanpa biaya tambahan';
-            const line4 = `Total ${formatRp(finalTotal)}`;
-            const line5 = pickupKm > 3 ? `Jemput ${pickupKm}km menunggu konfirmasi driver` : `Jemput <=3km gratis menunggu konfirmasi driver`;
+                ? `${state.waypoints.map(w => w.name).join(' -> ')}${state.isRoundTrip ? ' -> Kembali' : ''} (${totalKm.toFixed(1)} km)`
+                : `Rute (${totalKm.toFixed(1)} km)`;
+            const waLines = [
+                greeting,
+                ``,
+                `🕒 ${timeStr} WIB | ${svcLabel}`,
+                `📍 ${routeText}`,
+                `Rincian jarak:`,
+                ...waSegLines,
+                extras.length > 0 ? `➕ Tambahan: ${extras.join(', ')}` : `➕ Tambahan: Tidak ada`,
+                `*Total: ${formatRp(finalTotal)}*`,
+                pickupKm > 3 ? `Jemput ${pickupKm} km — menunggu konfirmasi driver.` : `Jemput <=3 km gratis — menunggu konfirmasi driver.`
+            ];
             const gmapsLink = getGoogleMapsUrl();
-            lastFareWaText = gmapsLink
-                ? `${line1}\n${line2}\n${line3}\n${line4}\n${line5}\nRute Google Maps:\n${gmapsLink}`
-                : `${line1}\n${line2}\n${line3}\n${line4}\n${line5}`;
+            if (gmapsLink) {
+                waLines.push(``, `🗺️ Rute Google Maps:`, gmapsLink);
+            }
+            lastFareWaText = waLines.join('\n');
         }
 
         function sendFareToWhatsApp() {
