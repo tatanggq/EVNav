@@ -157,7 +157,7 @@
         }
     </style>
 </head>
-<body class="h-screen w-screen overflow-hidden flex flex-col select-none">
+<body class="h-[100dvh] w-screen overflow-hidden flex flex-col select-none">
 
     <!-- Top Header Bar -->
     <header class="flex items-center justify-between px-4 py-2.5 bg-ev-card/90 backdrop-blur-md border-b border-slate-800 z-30 shrink-0">
@@ -210,9 +210,9 @@
             </div>
 
             <!-- Primary Speedometer Card -->
-            <div class="p-4 flex flex-col items-center justify-center relative">
+            <div class="p-2.5 sm:p-4 flex flex-col items-center justify-center relative">
                 <div class="flex items-baseline justify-center gap-1.5">
-                    <span id="speed-display" class="font-mono text-7xl sm:text-8xl font-extrabold tracking-tighter text-white drop-shadow-[0_0_20px_rgba(16,185,129,0.2)]">0</span>
+                    <span id="speed-display" class="font-mono text-6xl sm:text-8xl font-extrabold tracking-tighter text-white drop-shadow-[0_0_20px_rgba(16,185,129,0.2)]">0</span>
                     <span class="text-sm font-bold text-slate-400 uppercase tracking-widest">km/j</span>
                 </div>
                 
@@ -319,7 +319,7 @@
             </div>
 
             <!-- Route Info Overlay (Shown when route is active) -->
-            <div id="route-info-card" class="hidden absolute bottom-4 left-3 right-3 sm:right-auto sm:w-80 z-[400] bg-ev-card/95 backdrop-blur-md border border-slate-700 rounded-2xl p-3.5 shadow-2xl">
+            <div id="route-info-card" class="hidden absolute bottom-3 left-3 right-3 sm:right-auto sm:w-80 z-[400] bg-ev-card/95 backdrop-blur-md border border-slate-700 rounded-2xl p-3 shadow-2xl">
                 <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
                         <p class="text-[10px] font-bold uppercase tracking-wider text-blue-400 flex items-center gap-1">
@@ -349,7 +349,7 @@
             </div>
 
             <!-- Recenter GPS Button (digeser ke atas agar tidak menutupi label Baterai Cukup) -->
-            <button onclick="recenterMap()" class="absolute bottom-36 right-3 z-[400] w-11 h-11 rounded-full bg-ev-card/95 backdrop-blur-md border border-slate-700 text-white shadow-xl flex items-center justify-center hover:bg-slate-800 transition" title="Pusatkan ke Lokasi Saya">
+            <button onclick="recenterMap()" class="absolute bottom-40 right-3 z-[400] w-11 h-11 rounded-full bg-ev-card/95 backdrop-blur-md border border-slate-700 text-white shadow-xl flex items-center justify-center hover:bg-slate-800 transition" title="Pusatkan ke Lokasi Saya">
                 <i class="ph-bold ph-crosshair text-xl text-blue-400"></i>
             </button>
 
