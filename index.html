@@ -569,7 +569,8 @@
             currentStepIndex: 0,
             headingDeg: 0,
             waypoints: [],
-            isRoundTrip: false
+            isRoundTrip: false,
+            lockedPickupKm: null
         };
 
         let map, userMarker, routeLayer;
@@ -923,6 +924,7 @@
             if (state.isTracking) {
                 state.lastLat = state.userLat;
                 state.lastLng = state.userLng;
+                lockPickupDistanceFromStart();
                 resumeTripTimerUI();
                 showToast('Trip dimulai! Layar dijaga tetap menyala.');
             } else {
@@ -946,6 +948,7 @@
             state.maxSpeedKmh = 0;
             state.lastLat = null;
             state.lastLng = null;
+            state.lockedPickupKm = null;
 
             const btn = document.getElementById('btn-start-pause');
             btn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
@@ -1005,7 +1008,7 @@
 
                         if (state.waypoints.length > 0) {
                             const pickupInput = document.getElementById('fare-pickup-km');
-                            if (pickupInput) {
+                            if (pickupInput && state.lockedPickupKm === null) {
                                 const prevPickup = parseFloat(pickupInput.value) || 0;
                                 const newPickup = parseFloat(state.tripDistanceKm.toFixed(1));
                                 pickupInput.value = newPickup;
@@ -1535,9 +1538,29 @@
         let fareService = 'qbike';
         let lastFareWaText = '';
 
+        function lockPickupDistanceFromStart() {
+            if (state.waypoints.length === 0) return;
+            const wp1 = state.waypoints[0];
+            const routeLeg1 = (state.routeLegDistancesKm && state.routeLegDistancesKm.length > 0)
+                ? state.routeLegDistancesKm[0]
+                : calculateHaversineKm(state.userLat, state.userLng, wp1.lat, wp1.lng);
+            const lockedKm = parseFloat(Math.max(0, routeLeg1).toFixed(1));
+            state.lockedPickupKm = lockedKm;
+            const pickupInput = document.getElementById('fare-pickup-km');
+            if (pickupInput) {
+                pickupInput.value = lockedKm;
+                calculateFare();
+            }
+        }
+
         function openFareModal() {
             const now = new Date();
             document.getElementById('fare-time').value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            if (state.lockedPickupKm !== null) {
+                document.getElementById('fare-pickup-km').value = state.lockedPickupKm;
+            } else if (state.waypoints.length > 0) {
+                lockPickupDistanceFromStart();
+            }
             calculateFare();
             document.getElementById('fare-modal').classList.remove('hidden');
         }
