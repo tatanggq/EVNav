@@ -1037,7 +1037,13 @@
 
                 const marker = L.marker([wp.lat, wp.lng], { icon: pinIcon, draggable: true })
                     .addTo(map)
-                    .bindPopup(`<b>${wp.name}</b><br><span class="text-[11px]">Geser pin untuk atur posisi</span>`);
+                    .bindPopup(`
+                        <div class="text-center">
+                            <b>${wp.name}</b><br>
+                            <span class="text-[11px] text-slate-500">Geser pin untuk atur posisi</span><br>
+                            <button onclick="removeWaypoint(${index})" class="mt-1.5 px-2.5 py-1 rounded bg-red-600 text-white text-[10px] font-bold">Hapus Titik Ini</button>
+                        </div>
+                    `);
 
                 marker.on('dragend', (ev) => {
                     const pos = ev.target.getLatLng();
@@ -1051,8 +1057,29 @@
             });
         }
 
+        function removeWaypoint(index) {
+            state.waypoints.splice(index, 1);
+            if (state.waypoints.length === 0) {
+                clearRoute();
+                showToast('Semua titik dihapus.');
+                return;
+            }
+            renderWaypointMarkers();
+            recalculateMultiRoute();
+            persistSessionState();
+            showToast('Titik pemberhentian dihapus.');
+        }
+
         async function recalculateMultiRoute() {
             if (state.waypoints.length === 0) return;
+
+            // Tampilkan kartu rute segera agar tombol Google Maps & +PP selalu siap dipakai
+            const destSummary = state.waypoints.length > 1
+                ? `${state.waypoints.length} Titik (${state.waypoints[state.waypoints.length - 1].name})${state.isRoundTrip ? ' • PP' : ''}`
+                : `${state.waypoints[0].name}${state.isRoundTrip ? ' • PP' : ''}`;
+            document.getElementById('route-info-card').classList.remove('hidden');
+            document.getElementById('route-header-label').innerText = state.isRoundTrip ? 'Rute Pulang-Pergi (PP)' : 'Rute Motor Ditemukan';
+            document.getElementById('route-dest-name').innerText = destSummary;
 
             try {
                 // Susun koordinat: Start (GPS user) -> Semua Waypoints -> (Opsional: Kembali ke Start jika PP)
@@ -1062,8 +1089,8 @@
                     coords.push(`${state.userLng},${state.userLat}`);
                 }
 
-                // Menggunakan profil 'driving' tanpa tol (exclude=motorway) untuk estimasi jarak & spare baterai yang lebih aman
-                const url = `https://router.project-osrm.org/route/v1/driving/${coords.join(';')}?overview=full&geometries=geojson&steps=true&exclude=motorway`;
+                // Menggunakan profil 'driving' (server publik OSRM lebih stabil tanpa parameter exclude=motorway)
+                const url = `https://router.project-osrm.org/route/v1/driving/${coords.join(';')}?overview=full&geometries=geojson&steps=true`;
                 const res = await fetch(url);
                 const data = await res.json();
 
@@ -1092,13 +1119,6 @@
 
                 map.fitBounds(routeLayer.getBounds(), { padding: [50, 50] });
 
-                const destSummary = state.waypoints.length > 1
-                    ? `${state.waypoints.length} Titik (${state.waypoints[state.waypoints.length - 1].name})${state.isRoundTrip ? ' • PP' : ''}`
-                    : `${state.waypoints[0].name}${state.isRoundTrip ? ' • PP' : ''}`;
-
-                document.getElementById('route-info-card').classList.remove('hidden');
-                document.getElementById('route-header-label').innerText = state.isRoundTrip ? 'Rute Pulang-Pergi (PP)' : 'Rute Motor Ditemukan';
-                document.getElementById('route-dest-name').innerText = destSummary;
                 document.getElementById('route-dist').innerText = distKm.toFixed(1);
                 document.getElementById('route-time').innerText = `${estMinutes} mnt`;
 
@@ -1111,7 +1131,7 @@
 
                 updateRouteBatteryCheck();
             } catch (err) {
-                showToast('Gagal menghitung rute motor.');
+                showToast('Gagal menghitung rute. Cek koneksi internet.');
                 console.error(err);
             }
         }
