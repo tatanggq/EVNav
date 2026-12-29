@@ -1,14 +1,15 @@
 {
-  "name": "iqRide & iqDriver",
-  "short_name": "iqBike",
-  "start_url": "index.html",
+  "name": "EVNav Pro",
+  "short_name": "EVNav Pro",
+  "start_url": "./",
   "display": "standalone",
-  "background_color": "#121212",
-  "theme_color": "#8cc63f",
+  "background_color": "#0B0F19",
+  "theme_color": "#10B981",
+  "orientation": "portrait",
   "icons": [
     {
-      "src": "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/svgs/solid/motorcycle.svg",
-      "sizes": "512x512",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2310B981'/%3E%3Cpath d='M108 32L52 108h42l-10 52 56-76h-42l10-52z' fill='white'/%3E%3C/svg%3E",
+      "sizes": "192x192",
       "type": "image/svg+xml"
     }
   ]
