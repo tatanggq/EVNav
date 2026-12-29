@@ -521,6 +521,11 @@
             initMap();
             initGPS();
             updateUI();
+
+            // Daftarkan Service Worker agar tombol Install PWA aktif di Chrome (GitHub Pages)
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            }
         };
 
         // --- Pengaturan Tema Siang / Malam ---
@@ -1070,6 +1075,87 @@
                     },
                     { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
                 );
+            }
+        }
+
+        // --- Pembaruan Seluruh Tampilan UI ---
+        function updateUI() {
+            // 1. Speedometer
+            document.getElementById('speed-display').innerText = Math.round(state.currentSpeedKmh);
+            document.getElementById('max-speed').innerText = Math.round(state.maxSpeedKmh);
+
+            // 2. Kalkulasi Batas Aman & Remapping Persentase (0% di layar = Batas Aman riil)
+            const safeLimitPct = state.bmsCutoffPct + state.safetySparePct;
+            const totalRangeLeftKm = (state.battPct / 100) * state.maxRangeKm;
+            const usableSpan = Math.max(1, 100 - safeLimitPct);
+            const usablePct = Math.max(0, state.battPct - safeLimitPct);
+            const displaySafePct = Math.min(100, (usablePct / usableSpan) * 100);
+            const safeRangeLeftKm = (usablePct / 100) * state.maxRangeKm;
+
+            const battEl = document.getElementById('batt-percent-display');
+            const barLevel = document.getElementById('bar-level');
+            const battIcon = document.getElementById('battery-icon');
+            const alertBanner = document.getElementById('alert-banner');
+
+            battEl.innerText = Math.round(displaySafePct);
+            document.getElementById('batt-real-display').innerText = `${Math.round(state.battPct)}%`;
+            document.getElementById('range-safe-display').innerText = safeRangeLeftKm.toFixed(1);
+            document.getElementById('range-total-display').innerText = totalRangeLeftKm.toFixed(1) + ' km';
+            document.getElementById('safe-limit-pct').innerText = safeLimitPct + '%';
+            document.getElementById('bms-badge').innerText = `Cut-off: ${state.bmsCutoffPct}% (+${state.safetySparePct}% Spare)`;
+
+            barLevel.style.width = `${Math.max(0, Math.min(100, displaySafePct))}%`;
+
+            if (state.battPct <= state.bmsCutoffPct) {
+                battEl.className = 'font-mono text-4xl font-extrabold text-red-500';
+                barLevel.className = 'h-full bg-red-500 transition-all duration-300';
+                battIcon.className = 'ph-fill ph-battery-warning text-red-500 text-xl';
+                alertBanner.classList.remove('hidden');
+                document.getElementById('alert-title').innerText = 'BAHAYA: Di Bawah Batas BMS!';
+                document.getElementById('alert-desc').innerText = 'Motor bisa mati mendadak (cut-off) kapan saja. Segera menepi!';
+            } else if (state.battPct <= safeLimitPct) {
+                battEl.className = 'font-mono text-4xl font-extrabold text-amber-400';
+                barLevel.className = 'h-full bg-amber-500 transition-all duration-300';
+                battIcon.className = 'ph-fill ph-battery-low text-amber-400 text-xl';
+                alertBanner.classList.remove('hidden');
+                document.getElementById('alert-title').innerText = '0% Aman Tercapai — Segera Menepi!';
+                document.getElementById('alert-desc').innerText = `Masih ada ~${Math.max(0, state.battPct - state.bmsCutoffPct).toFixed(1)}% cadangan riil sebelum BMS cut-off di ${state.bmsCutoffPct}%.`;
+            } else if (displaySafePct <= 15) {
+                battEl.className = 'font-mono text-4xl font-extrabold text-amber-400';
+                barLevel.className = 'h-full bg-amber-500 transition-all duration-300';
+                battIcon.className = 'ph-fill ph-battery-low text-amber-400 text-xl';
+                alertBanner.classList.add('hidden');
+            } else {
+                battEl.className = 'font-mono text-4xl font-extrabold text-emerald-400';
+                barLevel.className = 'h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-300';
+                battIcon.className = 'ph-fill ph-battery-high text-emerald-400 text-xl';
+                alertBanner.classList.add('hidden');
+            }
+
+            // 3. Trip Meter
+            document.getElementById('trip-dist').innerText = state.tripDistanceKm.toFixed(2);
+            const mins = Math.floor(state.tripDurationSec / 60).toString().padStart(2, '0');
+            const secs = (state.tripDurationSec % 60).toString().padStart(2, '0');
+            document.getElementById('trip-time').innerText = `${mins}:${secs}`;
+            const avgSpeed = state.tripDurationSec > 0 ? (state.tripDistanceKm / (state.tripDurationSec / 3600)) : 0;
+            document.getElementById('trip-avg').innerText = Math.round(avgSpeed);
+
+            // 4. Cek kecukupan baterai untuk rute aktif
+            updateRouteBatteryCheck();
+        }
+
+        function updateRouteBatteryCheck() {
+            if (state.routeDistanceKm === null) return;
+            const safeLimitPct = state.bmsCutoffPct + state.safetySparePct;
+            const safeRangeLeftKm = (Math.max(0, state.battPct - safeLimitPct) / 100) * state.maxRangeKm;
+            const badge = document.getElementById('route-battery-check');
+
+            if (safeRangeLeftKm >= state.routeDistanceKm) {
+                badge.innerText = 'Baterai Cukup ✓';
+                badge.className = 'text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+            } else {
+                badge.innerText = 'Kurang Daya!';
+                badge.className = 'text-[10px] font-bold px-2 py-1 rounded-lg bg-red-500/20 text-red-400 border border-red-500/30';
             }
         }
 
