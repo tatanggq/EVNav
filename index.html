@@ -413,6 +413,22 @@
                     <p class="text-[11px] text-slate-400 mt-1">Atur per 1 km atau ketik langsung sesuai spesifikasi pack baterai yang sedang terpasang.</p>
                 </div>
 
+                <!-- 2b. Load Weight Factor (Beban Total untuk Mudik / Boncengan) -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-semibold text-slate-300">Beban Total (Motor + Pengendara + Barang)</label>
+                        <span id="label-load-kg" class="font-mono text-sm font-bold text-blue-400">160 kg</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <input type="range" id="input-load-kg" min="100" max="250" step="5" value="160" class="flex-1" oninput="updateSettingLabels()">
+                    </div>
+                    <div class="flex gap-2 mt-2">
+                        <button type="button" onclick="setLoadKg(160)" class="flex-1 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300 hover:bg-slate-700 transition">Harian (160 kg)</button>
+                        <button type="button" onclick="setLoadKg(205)" class="flex-1 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-[10px] font-bold text-amber-400 hover:bg-amber-500/30 transition">Mudik / Berat (205 kg)</button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">Beban lebih berat otomatis menurunkan estimasi jarak aman (<strong id="label-effective-range" class="text-emerald-400">70 km</strong>).</p>
+                </div>
+
                 <hr class="border-slate-800">
 
                 <!-- 3. BMS Cut-off Percentage (Per 1% step) -->
@@ -461,9 +477,11 @@
         const state = {
             // Baterai & Kalibrasi (disimpan di localStorage)
             battPct: 100,           // Persentase baterai saat ini (0-100)
-            maxRangeKm: 70,         // Estimasi jarak tempuh penuh (100% ke 0%)
+            maxRangeKm: 70,         // Estimasi jarak tempuh penuh (100% ke 0%) pada beban standar 160kg
             bmsCutoffPct: 15,       // Batas cut-off nyata BMS (%)
             safetySparePct: 2,      // Buffer aman (1% atau 2%)
+            loadWeightKg: 160,      // Beban total berjalan (motor + pengendara + barang)
+            baseWeightKg: 160,      // Referensi beban standar pabrik
 
             // Trip & Speedometer
             isTracking: false,      // Status Start / Pause Trip
@@ -588,6 +606,7 @@
                     state.maxRangeKm = data.maxRangeKm ?? 70;
                     state.bmsCutoffPct = data.bmsCutoffPct ?? 15;
                     state.safetySparePct = data.safetySparePct ?? 2;
+                    state.loadWeightKg = data.loadWeightKg ?? 160;
                 }
             } catch (e) {
                 console.warn('Gagal memuat pengaturan lokal', e);
@@ -600,11 +619,20 @@
                     battPct: state.battPct,
                     maxRangeKm: state.maxRangeKm,
                     bmsCutoffPct: state.bmsCutoffPct,
-                    safetySparePct: state.safetySparePct
+                    safetySparePct: state.safetySparePct,
+                    loadWeightKg: state.loadWeightKg
                 }));
             } catch (e) {
                 console.warn('Gagal menyimpan pengaturan lokal', e);
             }
+        }
+
+        // Hitung jarak efektif setelah dikoreksi faktor beban berjalan
+        function getEffectiveMaxRangeKm(baseRange = state.maxRangeKm, loadKg = state.loadWeightKg) {
+            const extraKg = loadKg - state.baseWeightKg;
+            // Setiap kenaikan/penurunan 10 kg mengubah konsumsi energi ~2.5%
+            const factor = 1 - ((extraKg / 10) * 0.025);
+            return Math.max(5, baseRange * Math.max(0.6, Math.min(1.25, factor)));
         }
 
         // Simpan & pulihkan sesi trip + titik pemberhentian agar tidak hilang saat pindah ke Google Maps
@@ -824,8 +852,9 @@
         function addDistanceAndDrainBattery(distKm) {
             state.tripDistanceKm += distKm;
             
-            // Hitung berapa % baterai yang terpakai berdasarkan kapasitas jarak penuh
-            const pctUsed = (distKm / state.maxRangeKm) * 100;
+            // Hitung berapa % baterai yang terpakai berdasarkan jarak efektif (sudah termasuk koreksi beban)
+            const effRange = getEffectiveMaxRangeKm();
+            const pctUsed = (distKm / effRange) * 100;
             state.battPct = Math.max(0, state.battPct - pctUsed);
             persistSettings();
             persistSessionState();
@@ -1033,7 +1062,8 @@
                     coords.push(`${state.userLng},${state.userLat}`);
                 }
 
-                const url = `https://router.project-osrm.org/route/v1/cycling/${coords.join(';')}?overview=full&geometries=geojson&steps=true`;
+                // Menggunakan profil 'driving' tanpa tol (exclude=motorway) untuk estimasi jarak & spare baterai yang lebih aman
+                const url = `https://router.project-osrm.org/route/v1/driving/${coords.join(';')}?overview=full&geometries=geojson&steps=true&exclude=motorway`;
                 const res = await fetch(url);
                 const data = await res.json();
 
@@ -1241,13 +1271,13 @@
             document.getElementById('max-speed').innerText = Math.round(state.maxSpeedKmh);
 
             // 2. Kalkulasi Batas Aman & Remapping Persentase (0% di layar = Batas Aman riil)
+            const effRangeKm = getEffectiveMaxRangeKm();
             const safeLimitPct = state.bmsCutoffPct + state.safetySparePct;
-            const totalRangeLeftKm = (state.battPct / 100) * state.maxRangeKm;
+            const totalRangeLeftKm = (state.battPct / 100) * effRangeKm;
             const usableSpan = Math.max(1, 100 - safeLimitPct);
             const usablePct = Math.max(0, state.battPct - safeLimitPct);
             const displaySafePct = Math.min(100, (usablePct / usableSpan) * 100);
-            const safeRangeLeftKm = (usablePct / 100) * state.maxRangeKm;
-
+            const safeRangeLeftKm = (usablePct / 100) * effRangeKm;
             const battEl = document.getElementById('batt-percent-display');
             const barLevel = document.getElementById('bar-level');
             const battIcon = document.getElementById('battery-icon');
@@ -1302,8 +1332,9 @@
 
         function updateRouteBatteryCheck() {
             if (state.routeDistanceKm === null) return;
+            const effRangeKm = getEffectiveMaxRangeKm();
             const safeLimitPct = state.bmsCutoffPct + state.safetySparePct;
-            const safeRangeLeftKm = (Math.max(0, state.battPct - safeLimitPct) / 100) * state.maxRangeKm;
+            const safeRangeLeftKm = (Math.max(0, state.battPct - safeLimitPct) / 100) * effRangeKm;
             const badge = document.getElementById('route-battery-check');
 
             if (safeRangeLeftKm >= state.routeDistanceKm) {
@@ -1321,18 +1352,15 @@
         function openSettings() {
             document.getElementById('input-batt-pct').value = Math.round(state.battPct);
             document.getElementById('input-max-range').value = state.maxRangeKm;
+            document.getElementById('input-load-kg').value = state.loadWeightKg;
             document.getElementById('input-cutoff').value = state.bmsCutoffPct;
             selectSpare(state.safetySparePct);
             updateSettingLabels();
             document.getElementById('settings-modal').classList.remove('hidden');
         }
 
-        function closeSettings() {
-            document.getElementById('settings-modal').classList.add('hidden');
-        }
-
-        function setBatteryTo100() {
-            document.getElementById('input-batt-pct').value = 100;
+        function setLoadKg(kg) {
+            document.getElementById('input-load-kg').value = kg;
             updateSettingLabels();
         }
 
@@ -1362,21 +1390,28 @@
         function updateSettingLabels() {
             const pct = parseInt(document.getElementById('input-batt-pct').value) || 0;
             const cutoff = parseInt(document.getElementById('input-cutoff').value) || 0;
+            const rangeVal = parseFloat(document.getElementById('input-max-range').value) || 70;
+            const loadKg = parseInt(document.getElementById('input-load-kg').value) || 160;
+            const effRange = getEffectiveMaxRangeKm(rangeVal, loadKg);
+
             document.getElementById('label-batt-pct').innerText = `${pct}%`;
             document.getElementById('label-cutoff').innerText = `${cutoff}%`;
             document.getElementById('label-safe-limit').innerText = `${cutoff + tempSpare}%`;
+            document.getElementById('label-load-kg').innerText = `${loadKg} kg`;
+            document.getElementById('label-effective-range').innerText = `${effRange.toFixed(1)} km`;
         }
 
         function saveSettings() {
             state.battPct = Math.min(100, Math.max(0, parseFloat(document.getElementById('input-batt-pct').value) || 100));
             state.maxRangeKm = Math.max(10, parseFloat(document.getElementById('input-max-range').value) || 70);
+            state.loadWeightKg = Math.min(250, Math.max(100, parseInt(document.getElementById('input-load-kg').value) || 160));
             state.bmsCutoffPct = Math.min(50, Math.max(0, parseInt(document.getElementById('input-cutoff').value) || 0));
             state.safetySparePct = tempSpare;
 
             persistSettings();
             updateUI();
             closeSettings();
-            showToast('Kalibrasi baterai berhasil disimpan!');
+            showToast('Kalibrasi baterai & beban berhasil disimpan!');
         }
 
         // --- Utility: Toast Notification ---
