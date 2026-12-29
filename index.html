@@ -463,6 +463,7 @@
                 <button id="btn-save-settings" onclick="saveSettings()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition">
                     Simpan Pengaturan
                 </button>
+                <p class="text-center text-[10px] font-mono text-slate-500 pt-1">EVNav Pro v1.2</p>
             </div>
         </div>
     </div>
@@ -519,36 +520,35 @@
         let timerInterval = null;
         let deferredInstallPrompt = null;
         let speedAnimStarted = false;
+        let wakeLockSentinel = null;
 
-        // Loop animasi halus agar angka speedometer meluncur responsif seperti speedometer asli
-        function startSpeedAnimator() {
-            if (speedAnimStarted) return;
-            speedAnimStarted = true;
-            const speedEl = document.getElementById('speed-display');
-            function tick() {
-                const diff = state.currentSpeedKmh - state.displayedSpeedKmh;
-                if (Math.abs(diff) > 0.05) {
-                    state.displayedSpeedKmh += diff * 0.25;
-                } else {
-                    state.displayedSpeedKmh = state.currentSpeedKmh;
-                }
-                if (speedEl) {
-                    const val = Math.round(state.displayedSpeedKmh);
-                    if (speedEl.innerText !== String(val)) {
-                        speedEl.innerText = val;
-                    }
-                }
-                requestAnimationFrame(tick);
+        // --- Wake Lock API (Jaga layar HP tetap menyala saat Trip / Navigasi aktif) ---
+        async function requestWakeLock() {
+            if (!('wakeLock' in navigator)) return;
+            try {
+                if (wakeLockSentinel) return;
+                wakeLockSentinel = await navigator.wakeLock.request('screen');
+                wakeLockSentinel.addEventListener('release', () => {
+                    wakeLockSentinel = null;
+                });
+            } catch (err) {
+                console.warn('Wake Lock gagal:', err.message);
             }
-            requestAnimationFrame(tick);
         }
 
-        // Tangkap event install PWA dari browser (Android Chrome / Edge)
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredInstallPrompt = e;
-            const btn = document.getElementById('btn-install-pwa');
-            if (btn) btn.classList.add('animate-pulse');
+        async function releaseWakeLock() {
+            if (wakeLockSentinel && !state.isTracking && !state.isNavigating) {
+                try {
+                    await wakeLockSentinel.release();
+                } catch (e) {}
+                wakeLockSentinel = null;
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && (state.isTracking || state.isNavigating)) {
+                requestWakeLock();
+            }
         });
 
         window.addEventListener('appinstalled', () => {
@@ -910,6 +910,7 @@
             btn.classList.add('bg-amber-600', 'hover:bg-amber-500');
             icon.className = 'ph-fill ph-pause text-lg';
             text.innerText = 'JEDA TRIP';
+            requestWakeLock();
             clearInterval(timerInterval);
             timerInterval = setInterval(() => {
                 state.tripDurationSec++;
@@ -928,7 +929,7 @@
                 state.lastLat = state.userLat;
                 state.lastLng = state.userLng;
                 resumeTripTimerUI();
-                showToast('Trip dimulai! Menghitung jarak & baterai...');
+                showToast('Trip dimulai! Layar dijaga tetap menyala.');
             } else {
                 btn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
                 btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
@@ -936,6 +937,7 @@
                 text.innerText = 'LANJUTKAN TRIP';
                 
                 clearInterval(timerInterval);
+                releaseWakeLock();
                 showToast('Trip dijeda.');
             }
             persistSessionState();
@@ -944,6 +946,7 @@
         function confirmResetTrip() {
             state.isTracking = false;
             clearInterval(timerInterval);
+            releaseWakeLock();
             state.tripDistanceKm = 0;
             state.tripDurationSec = 0;
             state.maxSpeedKmh = 0;
@@ -1231,15 +1234,17 @@
 
             // Aktifkan sensor kompas/gyro HP (agar panah ikut berputar walau motor diam)
             startCompassListener();
+            requestWakeLock();
 
             updateNavStep();
-            showToast('Navigasi dimulai! Kamera mengikuti posisi Anda.');
+            showToast('Navigasi dimulai! Layar dijaga tetap menyala.');
         }
 
         function stopNavigation() {
             if (!state.isNavigating) return;
             state.isNavigating = false;
             stopCompassListener();
+            releaseWakeLock();
 
             document.getElementById('nav-banner').classList.add('hidden');
             document.getElementById('map-search-overlay').classList.remove('hidden');
@@ -1513,6 +1518,33 @@
             toastTimeout = setTimeout(() => {
                 toast.classList.add('opacity-0', 'pointer-events-none');
             }, 2500);
+        }
+
+        // --- Animasi Speedometer Halus (requestAnimationFrame) ---
+        function startSpeedAnimator() {
+            if (speedAnimStarted) return;
+            speedAnimStarted = true;
+            const speedEl = document.getElementById('speed-display');
+
+            function animateSpeed() {
+                const target = state.currentSpeedKmh || 0;
+                const diff = target - state.displayedSpeedKmh;
+
+                // Interpolasi halus agar angka meluncur mulus saat gas ditarik/dilepas
+                if (Math.abs(diff) < 0.15) {
+                    state.displayedSpeedKmh = target;
+                } else {
+                    state.displayedSpeedKmh += diff * 0.2;
+                }
+
+                if (speedEl) {
+                    speedEl.innerText = Math.round(state.displayedSpeedKmh);
+                }
+
+                requestAnimationFrame(animateSpeed);
+            }
+
+            requestAnimationFrame(animateSpeed);
         }
     </script>
 </body>
