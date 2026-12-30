@@ -162,6 +162,24 @@
             stroke: #CBD5E1 !important;
         }
 
+        /* Kontras tinggi untuk Cockpit saat baterai kritis di Mode Siang */
+        html:not(.dark) .cockpit-critical {
+            background-color: #FEF2F2 !important;
+            border-color: #EF4444 !important;
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25) !important;
+        }
+        html:not(.dark) .cockpit-critical .text-slate-400,
+        html:not(.dark) .cockpit-critical .text-slate-300 {
+            color: #7F1D1D !important;
+        }
+        html:not(.dark) .cockpit-critical .text-slate-200,
+        html:not(.dark) .cockpit-critical .text-white {
+            color: #450A0A !important;
+        }
+        html:not(.dark) .cockpit-critical #speed-gauge-track {
+            stroke: #FECACA !important;
+        }
+
         /* Mode AR-HUD Mirror */
         body.hud-active #main-shell-main {
             transform: scaleX(-1);
@@ -211,6 +229,38 @@
             border-radius: 50%;
             background-color: #3B82F6;
             animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+
+        /* Animasi Kokpit Kritis 0% (Sinkron Mode Malam & Siang) */
+        @keyframes cockpit-danger-dark {
+            0%, 100% {
+                background-color: rgba(127, 29, 29, 0.32);
+                border-color: rgba(239, 68, 68, 0.85);
+                box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.35), 0 0 24px rgba(239, 68, 68, 0.25);
+            }
+            50% {
+                background-color: rgba(69, 10, 10, 0.72);
+                border-color: rgba(248, 113, 113, 1);
+                box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.55), 0 0 36px rgba(239, 68, 68, 0.45);
+            }
+        }
+        @keyframes cockpit-danger-light {
+            0%, 100% {
+                background-color: #FEF2F2;
+                border-color: #FCA5A5;
+                box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.25), 0 4px 16px rgba(239, 68, 68, 0.14);
+            }
+            50% {
+                background-color: #FEE2E2;
+                border-color: #EF4444;
+                box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.45), 0 0 26px rgba(239, 68, 68, 0.28);
+            }
+        }
+        html.dark #cockpit-card.cockpit-danger-pulse {
+            animation: cockpit-danger-dark 1.4s ease-in-out infinite !important;
+        }
+        html:not(.dark) #cockpit-card.cockpit-danger-pulse {
+            animation: cockpit-danger-light 1.4s ease-in-out infinite !important;
         }
     </style>
 </head>
@@ -262,7 +312,7 @@
         <!-- Left / Top Panel: Unified Compact Cockpit -->
         <section class="w-full lg:w-[400px] xl:w-[440px] flex flex-col bg-ev-dark border-b lg:border-b-0 lg:border-r border-slate-800 z-20 shrink-0 overflow-y-auto px-3 py-2 space-y-2">
 
-            <!-- Alert Banner (Dikembalikan agar updateUI tidak error) -->
+            <!-- Alert Banner -->
             <div id="alert-banner" class="hidden p-2.5 rounded-xl bg-red-500/15 border border-red-500/40 flex items-center gap-2.5 animate-pulse">
                 <i class="ph-fill ph-warning-octagon text-red-500 text-xl shrink-0"></i>
                 <div class="text-[11px]">
@@ -272,7 +322,7 @@
             </div>
 
             <!-- Unified Cockpit Card: Truly Wide Circular Speedometer + Side Telemetry + Single Full-Width Battery Bar -->
-            <div class="p-2.5 sm:p-3 rounded-2xl bg-ev-card border border-slate-800 shadow-lg space-y-1.5">
+            <div id="cockpit-card" class="p-2.5 sm:p-3 rounded-2xl bg-ev-card border border-slate-800 shadow-lg space-y-1.5 transition-colors duration-300">
                 <!-- Baris 1: Kiri & Kanan lebar tetap SAMA (simetris) agar Busur Speedometer 100% presisi di tengah -->
                 <div class="w-full grid grid-cols-[106px_1fr_106px] sm:grid-cols-[120px_1fr_120px] items-center gap-1.5 sm:gap-2">
                     <div class="text-left space-y-1 min-w-0 overflow-hidden">
@@ -330,7 +380,7 @@
                     <div class="flex items-baseline gap-1">
                         <i id="battery-icon" class="ph-fill ph-battery-charging-vertical text-emerald-400 text-base self-center"></i>
                         <span id="batt-percent-display" class="font-mono text-2xl font-extrabold text-emerald-400 leading-none">100</span>
-                        <span class="text-xs font-bold text-emerald-500/80">%</span>
+                        <span id="batt-percent-unit" class="text-xs font-bold text-emerald-500/80">%</span>
                         <span class="text-[10px] text-slate-400 ml-1">Riil: <strong id="batt-real-display" class="text-slate-300 font-mono">100%</strong></span>
                     </div>
                     <div class="flex items-baseline gap-1">
@@ -2510,10 +2560,6 @@
                 mode = 'SPORT'; colorCls = 'text-red-400'; strokeHex = '#EF4444'; badgeCls = 'bg-red-500/20 text-red-300 border-red-500/40'; label = 'SPORT • DAYA TINGGI'; wh = '~48 Wh/km';
             }
 
-            const totalArcLen = 452;
-            const ratio = Math.max(0, Math.min(1, spd / 75));
-            const offset = String(totalArcLen * (1 - ratio));
-
             if (gaugeArc) {
                 gaugeArc.setAttribute('stroke', strokeHex);
             }
@@ -2566,6 +2612,8 @@
             const totalRangeLeftKm = (Math.max(0, state.battPct) / 100) * effRangeKm;
 
             const battEl = document.getElementById('batt-percent-display');
+            const battUnitEl = document.getElementById('batt-percent-unit');
+            const cockpitEl = document.getElementById('cockpit-card');
             const realEl = document.getElementById('batt-real-display');
             const barEl = document.getElementById('bar-level');
             const iconEl = document.getElementById('battery-icon');
@@ -2581,28 +2629,39 @@
             document.getElementById('safe-limit-pct').innerText = `${safeLimitPct}%`;
             document.getElementById('bms-badge').innerText = `Cut-off: ${state.bmsCutoffPct}% (+${state.safetySparePct}% Spare)`;
 
+            if (displaySafePct === 0) {
+                if (cockpitEl) cockpitEl.classList.add('cockpit-danger-pulse', 'cockpit-critical');
+                if (alertEl) alertEl.classList.remove('hidden');
+                if (alertTitle) alertTitle.innerText = 'SEGERA MENEPI! (Batas Aman 0%)';
+                if (alertDesc) alertDesc.innerText = `Segera menepi atau tukar/cas baterai, mumpung masih ada spare ${state.safetySparePct}% sebelum BMS cut-off di ${state.bmsCutoffPct}%.`;
+            } else if (displaySafePct <= 10) {
+                if (cockpitEl) {
+                    cockpitEl.classList.remove('cockpit-danger-pulse');
+                    cockpitEl.classList.add('cockpit-critical');
+                }
+                if (alertEl) alertEl.classList.remove('hidden');
+                if (alertTitle) alertTitle.innerText = `Baterai Menipis (${displaySafePct}% Aman)`;
+                if (alertDesc) alertDesc.innerText = `Mendekati batas aman 0% (${safeLimitPct}% riil). Segera cari SPKLU atau tukar baterai!`;
+            } else {
+                if (cockpitEl) cockpitEl.classList.remove('cockpit-danger-pulse', 'cockpit-critical');
+                if (alertEl) alertEl.classList.add('hidden');
+            }
+
             if (displaySafePct <= 10) {
                 battEl.className = 'font-mono text-2xl font-extrabold text-red-500 leading-none';
+                if (battUnitEl) battUnitEl.className = 'text-xs font-bold text-red-500';
                 barEl.className = 'h-full bg-gradient-to-r from-red-600 to-red-400 transition-all duration-300 ease-out';
                 iconEl.className = 'ph-fill ph-battery-warning text-red-500 text-base self-center';
-                if (alertEl) alertEl.classList.remove('hidden');
-                if (displaySafePct === 0) {
-                    if (alertTitle) alertTitle.innerText = 'SEGERA MENEPI! (Batas Aman 0%)';
-                    if (alertDesc) alertDesc.innerText = `Segera menepi atau tukar/cas baterai, mumpung masih ada spare ${state.safetySparePct}% sebelum BMS cut-off di ${state.bmsCutoffPct}%.`;
-                } else {
-                    if (alertTitle) alertTitle.innerText = 'Peringatan Baterai!';
-                    if (alertDesc) alertDesc.innerText = 'Mendekati batas cut-off BMS. Segera cari colokan!';
-                }
             } else if (displaySafePct <= 25) {
                 battEl.className = 'font-mono text-2xl font-extrabold text-amber-400 leading-none';
+                if (battUnitEl) battUnitEl.className = 'text-xs font-bold text-amber-400';
                 barEl.className = 'h-full bg-gradient-to-r from-amber-600 to-amber-400 transition-all duration-300 ease-out';
                 iconEl.className = 'ph-fill ph-battery-low text-amber-400 text-base self-center';
-                if (alertEl) alertEl.classList.add('hidden');
             } else {
                 battEl.className = 'font-mono text-2xl font-extrabold text-emerald-400 leading-none';
+                if (battUnitEl) battUnitEl.className = 'text-xs font-bold text-emerald-500/80';
                 barEl.className = 'h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-300 ease-out';
                 iconEl.className = 'ph-fill ph-battery-charging-vertical text-emerald-400 text-base self-center';
-                if (alertEl) alertEl.classList.add('hidden');
             }
 
             document.getElementById('max-speed').innerText = Math.round(state.maxSpeedKmh);
