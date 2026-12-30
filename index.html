@@ -12,17 +12,17 @@
     <meta name="apple-mobile-web-app-title" content="EVNav Pro">
     <link rel="manifest" id="pwa-manifest" href="./manifest.json">
     <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2310B981'/%3E%3Cpath d='M108 32L52 108h42l-10 52 56-76h-42l10-52z' fill='white'/%3E%3C/svg%3E">
-    
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    
+
     <!-- Google Fonts: Inter & JetBrains Mono for digital gauges -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-    
+
     <!-- Leaflet CSS & JS for Interactive Maps -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    
+
     <!-- Phosphor Icons -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
 
@@ -39,15 +39,15 @@
                         ev: {
                             dark: '#0B0F19',
                             card: '#131A2A',
-                            accent: '#10B981', // Emerald
-                            warning: '#F59E0B', // Amber
-                            danger: '#EF4444', // Red
+                            accent: '#10B981',
+                            warning: '#F59E0B',
+                            danger: '#EF4444',
                             blue: '#3B82F6',
                         }
                     }
                 }
             }
-        }
+        };
     </script>
 
     <style>
@@ -88,6 +88,7 @@
         html:not(.dark) #btn-start-nav *,
         html:not(.dark) .bg-blue-600,
         html:not(.dark) .bg-red-600\/90,
+        html:not(.dark) .bg-red-600,
         html:not(.dark) .bg-emerald-600,
         html:not(.dark) .bg-amber-600 {
             color: #FFFFFF !important;
@@ -103,22 +104,21 @@
         html:not(.dark) .bg-slate-900 {
             background-color: #E2E8F0 !important;
         }
-        /* Penyesuaian kontras global Mode Siang untuk semua kartu fitur baru (Telemetri, Riwayat/ODO, SPKLU & Favorit) */
         html:not(.dark) .bg-slate-900\/60,
         html:not(.dark) .bg-slate-900\/70 {
             background-color: #F1F5F9 !important;
         }
         html:not(.dark) #fav-name-input,
         html:not(.dark) #manual-log-form input,
-        html:not(.dark) #manual-log-form select {
+        html:not(.dark) #manual-log-form select,
+        html:not(.dark) #input-emergency-phone {
             background-color: #FFFFFF !important;
             color: #0F172A !important;
             border-color: #CBD5E1 !important;
         }
         html:not(.dark) .text-blue-400 {
-            color: #1D4ED8 !important; /* blue-700 agar jelas di Mode Siang */
+            color: #1D4ED8 !important;
         }
-        /* Perbaikan kontras Mode Siang untuk Modal Ongkos TatanggaQ */
         html:not(.dark) #fare-modal .bg-slate-900\/60 {
             background-color: #F1F5F9 !important;
         }
@@ -141,23 +141,28 @@
         html:not(.dark) .leaflet-tile-pane {
             filter: brightness(1) contrast(1) saturate(1);
         }
-        /* Palet warna lebih pekat (high-contrast) di Mode Siang agar elegan & jelas di bawah terik matahari */
         html:not(.dark) .text-emerald-400,
         html:not(.dark) .text-emerald-500\/80 {
-            color: #047857 !important; /* emerald-700 */
+            color: #047857 !important;
         }
         html:not(.dark) .text-amber-400 {
-            color: #B45309 !important; /* amber-700 */
+            color: #B45309 !important;
         }
         html:not(.dark) .text-red-500,
         html:not(.dark) .text-red-400 {
-            color: #DC2626 !important; /* red-600 */
+            color: #DC2626 !important;
         }
         html:not(.dark) #alert-desc {
-            color: #991B1B !important; /* red-800 agar terbaca jelas di Mode Siang */
+            color: #991B1B !important;
         }
         html:not(.dark) #bar-level {
             box-shadow: none;
+        }
+
+        /* Mode AR-HUD Mirror */
+        body.hud-active #main-shell-main {
+            transform: scaleX(-1);
+            background-color: #000000 !important;
         }
 
         input[type="range"] {
@@ -180,7 +185,7 @@
             width: 20px;
             border-radius: 50%;
             border: 2px solid #0B0F19;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+            box-shadow: 0 2px 6px var(--thumb-shadow, rgba(0, 0, 0, 0.35));
         }
 
         .leaflet-tile-pane {
@@ -222,9 +227,15 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2">
             <button id="btn-install-pwa" onclick="installPWA()" class="p-2 rounded-lg bg-emerald-600/20 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-600/30 transition" title="Pasang ke Layar Utama HP">
                 <i class="ph-bold ph-download-simple text-lg"></i>
+            </button>
+            <button id="btn-hud-mode" onclick="toggleHudMode()" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-emerald-400 border border-slate-700 hover:bg-slate-700 transition" title="AR-HUD Mirror">
+                HUD
+            </button>
+            <button id="btn-ev-sound" onclick="toggleEvSound()" class="p-2 rounded-lg bg-slate-800 text-blue-400 border border-slate-700 hover:bg-slate-700 transition" title="Active EV Sound (Web Audio)">
+                <i class="ph-bold ph-speaker-high text-lg"></i>
             </button>
             <button onclick="openHistoryModal()" class="p-2 rounded-lg bg-slate-800 text-blue-400 border border-slate-700 hover:bg-slate-700 transition" title="Riwayat Trip & Odometer">
                 <i class="ph-bold ph-clock-counter-clockwise text-lg"></i>
@@ -236,18 +247,18 @@
                 <i class="ph-bold ph-flask"></i>
                 <span class="hidden sm:inline">Simulasi</span>
             </button>
-            <button onclick="openSettings()" class="p-2 rounded-lg bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 transition">
+            <button onclick="openSettings()" class="p-2 rounded-lg bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 transition" title="Kalibrasi Baterai">
                 <i class="ph-bold ph-sliders-horizontal text-lg"></i>
             </button>
         </div>
     </header>
 
     <!-- Main Dashboard Container -->
-    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+    <main id="main-shell-main" class="flex-1 flex flex-col lg:flex-row overflow-hidden relative transition-transform duration-200">
 
         <!-- Left / Top Panel: Speedometer, Battery & Trip Controls -->
         <section class="w-full lg:w-[400px] xl:w-[440px] flex flex-col bg-ev-dark border-b lg:border-b-0 lg:border-r border-slate-800 z-20 shrink-0 overflow-y-auto">
-            
+
             <!-- Alert Banner -->
             <div id="alert-banner" class="hidden mx-3 mt-3 p-3 rounded-xl bg-red-500/15 border border-red-500/40 flex items-center gap-3 animate-pulse">
                 <i class="ph-fill ph-warning-octagon text-red-500 text-2xl shrink-0"></i>
@@ -257,15 +268,55 @@
                 </div>
             </div>
 
-            <!-- Primary Speedometer Card -->
-            <div class="py-1.5 px-2.5 sm:p-4 flex flex-col items-center justify-center relative">
-                <div class="flex items-baseline justify-center gap-1.5">
-                    <span id="speed-display" class="font-mono text-5xl sm:text-8xl font-extrabold tracking-tighter text-white drop-shadow-[0_0_20px_rgba(16,185,129,0.2)]">0</span>
-                    <span class="text-sm font-bold text-slate-400 uppercase tracking-widest">km/j</span>
+            <!-- Primary Speedometer Card (Circular SVG Gauge + Side Telemetry) -->
+            <div class="py-2 px-3 sm:p-4 flex flex-col items-center justify-center relative">
+                <div class="w-full grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                    <!-- Kiri: Daya & Estimasi Wh/km -->
+                    <div class="text-right pr-1 space-y-0.5">
+                        <p id="power-label" class="text-[10px] sm:text-[11px] font-extrabold text-white leading-tight">PARK / IDLE (0 W)</p>
+                        <p id="wh-per-km" class="font-mono text-[11px] sm:text-xs font-bold text-slate-400">~0 Wh/km</p>
+                    </div>
+
+                    <!-- Tengah: Busur Melingkar Speedometer -->
+                    <div class="relative w-40 h-32 sm:w-52 sm:h-40 flex items-center justify-center shrink-0">
+                        <svg viewBox="0 0 220 175" class="w-full h-full overflow-visible">
+                            <defs>
+                                <linearGradient id="speedArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#3B82F6" />
+                                    <stop offset="45%" stop-color="#10B981" />
+                                    <stop offset="78%" stop-color="#F59E0B" />
+                                    <stop offset="100%" stop-color="#EF4444" />
+                                </linearGradient>
+                            </defs>
+                            <path d="M 24 148 A 92 92 0 1 1 196 148"
+                                  fill="none" stroke="#1E293B" stroke-width="14" stroke-linecap="round" />
+                            <path id="speed-gauge-arc"
+                                  d="M 24 148 A 92 92 0 1 1 196 148"
+                                  fill="none" stroke="#64748B" stroke-width="14" stroke-linecap="round"
+                                  stroke-dasharray="432" stroke-dashoffset="432"
+                                  class="transition-all duration-150" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center pt-4">
+                            <div class="flex items-baseline justify-center gap-1">
+                                <span id="speed-display" class="font-mono text-5xl sm:text-7xl font-extrabold tracking-tighter text-white drop-shadow-[0_0_20px_rgba(16,185,129,0.2)] transition-colors duration-150">0</span>
+                            </div>
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-widest -mt-0.5">km/j</span>
+                        </div>
+                    </div>
+
+                    <!-- Kanan: Kemiringan & Status Crash Guard -->
+                    <div class="text-left pl-1 space-y-1">
+                        <button type="button" onclick="calibrateTilt()" class="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-slate-300 hover:text-emerald-400 transition" title="Ketuk untuk kalibrasi 0°">
+                            <i class="ph-bold ph-compass text-emerald-400"></i>
+                            <span id="tilt-display" class="font-mono text-emerald-400 font-bold">0.0°</span>
+                        </button>
+                        <p class="text-[10px] text-slate-400 font-medium">Guard: <strong class="text-emerald-400">Aktif</strong></p>
+                    </div>
                 </div>
-                
-                <div class="flex items-center gap-4 mt-0.5 text-[11px] font-medium text-slate-400">
+
+                <div class="flex items-center gap-3 mt-1 text-[11px] font-medium text-slate-400">
                     <span class="flex items-center gap-1"><i class="ph-fill ph-target text-blue-400"></i> Akurasi: <span id="gps-accuracy" class="text-slate-200">--</span> m</span>
+                    <span id="drive-mode-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-800 text-white border border-slate-600">IDLE</span>
                     <span class="flex items-center gap-1"><i class="ph-fill ph-gauge text-emerald-400"></i> Maks: <span id="max-speed" class="text-slate-200">0</span> km/j</span>
                 </div>
             </div>
@@ -299,7 +350,7 @@
                 <div class="relative w-full h-3.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700/80">
                     <div id="bar-level" class="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-300 ease-out" style="width: 100%"></div>
                 </div>
-                
+
                 <div class="flex justify-between items-center mt-2 text-[10px] text-slate-400 font-medium">
                     <span>0% Layar = <strong id="safe-limit-pct" class="text-amber-400">12%</strong> Riil</span>
                     <span>Total s/d 0% riil: <strong id="range-total-display" class="text-slate-300">50.0 km</strong></span>
@@ -322,7 +373,7 @@
                 </div>
             </div>
 
-            <!-- Trip Stats Grid (Dikembalikan ke posisi semula) -->
+            <!-- Trip Stats Grid -->
             <div class="mx-3 mb-2.5 grid grid-cols-3 gap-2">
                 <div class="bg-ev-card border border-slate-800 rounded-xl p-2.5 text-center shadow">
                     <p class="text-[9px] font-semibold uppercase tracking-wider text-slate-400">Trip Jarak</p>
@@ -352,7 +403,6 @@
                     <i class="ph-bold ph-arrow-counter-clockwise text-lg"></i>
                 </button>
             </div>
-
         </section>
 
         <!-- Right / Bottom Panel: Interactive Map & Motorcycle Navigation -->
@@ -459,9 +509,9 @@
                 </button>
             </div>
 
-            <div class="p-5 space-y-5">
+            <div class="p-5 space-y-5 text-xs">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-2">Profil Baterai (Otomatis Simpan Sisa %)</label>
+                    <label class="block font-semibold text-slate-300 mb-2">Profil Baterai (Otomatis Simpan Sisa %)</label>
                     <div class="grid grid-cols-2 gap-1.5">
                         <button type="button" id="prof-btn-single_ab" onclick="switchBatteryProfile('single_ab')" class="py-2 px-1 rounded-xl font-bold text-[11px] border transition bg-slate-800 border-slate-700 text-slate-300">
                             Single A/B (100%)
@@ -481,8 +531,8 @@
 
                 <div>
                     <div class="flex items-center justify-between mb-2">
-                        <label class="text-xs font-semibold text-slate-300">Persentase Baterai Saat Ini</label>
-                        <button onclick="setBatteryTo100()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/30 transition">
+                        <label class="font-semibold text-slate-300">Persentase Baterai Saat Ini</label>
+                        <button type="button" onclick="setBatteryTo100()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/30 transition">
                             Reset 100%
                         </button>
                     </div>
@@ -490,63 +540,54 @@
                         <input type="range" id="input-batt-pct" min="0" max="100" step="1" value="100" class="flex-1" oninput="updateSettingLabels()">
                         <span id="label-batt-pct" class="font-mono text-lg font-bold text-emerald-400 w-14 text-right">100%</span>
                     </div>
-                    <p class="text-[11px] text-slate-400 mt-1">Sesuaikan dengan kondisi riil baterai (misal: saat tukar baterai swap atau setelah isi daya).</p>
                 </div>
 
                 <div>
                     <div class="flex items-center justify-between mb-2">
-                        <label class="text-xs font-semibold text-slate-300">Estimasi Jarak Penuh (100% ke 0%)</label>
+                        <label class="font-semibold text-slate-300">Estimasi Jarak Penuh (100% ke 0%)</label>
                         <span class="text-[10px] font-mono text-slate-400">Satuan: km</span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <button onclick="adjustValue('input-max-range', -1, 5, 500)" class="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-lg hover:bg-slate-700 active:scale-95 transition">-1</button>
+                        <button type="button" onclick="adjustValue('input-max-range', -1, 5, 500)" class="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-lg hover:bg-slate-700 active:scale-95 transition">-1</button>
                         <input type="number" id="input-max-range" value="50" min="5" max="500" step="1" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-center font-mono text-lg font-bold text-white focus:outline-none focus:border-emerald-500">
-                        <button onclick="adjustValue('input-max-range', 1, 5, 500)" class="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-lg hover:bg-slate-700 active:scale-95 transition">+1</button>
+                        <button type="button" onclick="adjustValue('input-max-range', 1, 5, 500)" class="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-lg hover:bg-slate-700 active:scale-95 transition">+1</button>
                     </div>
-                    <p class="text-[11px] text-slate-400 mt-1">Atur per 1 km atau ketik langsung sesuai spesifikasi pack baterai yang sedang terpasang.</p>
                 </div>
 
                 <div>
                     <div class="flex items-center justify-between mb-2">
-                        <label class="text-xs font-semibold text-slate-300">Beban Total (Motor + Pengendara + Barang)</label>
+                        <label class="font-semibold text-slate-300">Beban Total (Motor + Pengendara + Barang)</label>
                         <span id="label-load-kg" class="font-mono text-sm font-bold text-blue-400">160 kg</span>
                     </div>
-                    <div class="flex items-center gap-3">
-                        <input type="range" id="input-load-kg" min="100" max="250" step="5" value="160" class="flex-1" oninput="updateSettingLabels()">
-                    </div>
+                    <input type="range" id="input-load-kg" min="100" max="250" step="5" value="160" class="w-full" oninput="updateSettingLabels()">
                     <div class="flex gap-2 mt-2">
                         <button type="button" id="load-btn-160" onclick="setLoadKg(160)" class="flex-1 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300 hover:bg-slate-700 transition">Harian (160 kg)</button>
                         <button type="button" id="load-btn-205" onclick="setLoadKg(205)" class="flex-1 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300 hover:bg-slate-700 transition">Mudik / Berat (205 kg)</button>
                     </div>
-                    <p class="text-[11px] text-slate-400 mt-1">Beban lebih berat otomatis menurunkan estimasi jarak aman (<strong id="label-effective-range" class="text-emerald-400">50 km</strong>).</p>
+                    <p class="text-[11px] text-slate-400 mt-1">Beban lebih berat otomatis menurunkan estimasi jarak aman (<strong id="label-effective-range" class="text-emerald-400">50.0 km</strong>).</p>
                 </div>
 
                 <hr class="border-slate-800">
 
-                <div>
-                    <div class="flex items-center justify-between mb-2">
-                        <label class="text-xs font-semibold text-slate-300">Kesehatan Baterai: Titik Cut-off BMS (%)</label>
-                        <span id="label-cutoff" class="font-mono text-base font-bold text-red-400">10%</span>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-semibold text-slate-300 mb-1">Cut-off BMS (%)</label>
+                        <input type="number" id="input-cutoff" value="10" min="0" max="50" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono text-red-400" oninput="updateSettingLabels()">
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button onclick="adjustValue('input-cutoff', -1, 0, 50)" class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-lg hover:bg-slate-700">-</button>
-                        <input type="number" id="input-cutoff" value="10" min="0" max="50" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-center font-mono text-lg font-bold text-red-400 focus:outline-none focus:border-red-500" oninput="updateSettingLabels()">
-                        <button onclick="adjustValue('input-cutoff', 1, 0, 50)" class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-lg hover:bg-slate-700">+</button>
+                    <div>
+                        <label class="block font-semibold text-slate-300 mb-1">Spare Aman (%)</label>
+                        <div class="grid grid-cols-2 gap-1">
+                            <button type="button" id="spare-btn-1" onclick="selectSpare(1)" class="py-2 rounded-xl font-bold border bg-slate-800 border-slate-700 text-slate-300">1%</button>
+                            <button type="button" id="spare-btn-2" onclick="selectSpare(2)" class="py-2 rounded-xl font-bold border bg-amber-500/20 border-amber-500 text-amber-400">2%</button>
+                        </div>
                     </div>
-                    <p class="text-[11px] text-slate-400 mt-1">Masukkan di sisa berapa persen motor mati/cut-off secara nyata di BMS baterai Anda.</p>
                 </div>
+                <p class="text-[11px] text-slate-400">Batas aman berhenti di <strong id="label-safe-limit" class="text-amber-400">12%</strong>.</p>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-2">Cadangan Aman (Spare sebelum BMS Cut-off)</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" id="spare-btn-1" onclick="selectSpare(1)" class="py-2.5 rounded-xl font-bold text-sm border transition bg-slate-800 border-slate-700 text-slate-300">
-                            1% Spare
-                        </button>
-                        <button type="button" id="spare-btn-2" onclick="selectSpare(2)" class="py-2.5 rounded-xl font-bold text-sm border transition bg-amber-500/20 border-amber-500 text-amber-400">
-                            2% Spare (Disarankan)
-                        </button>
-                    </div>
-                    <p class="text-[11px] text-slate-400 mt-1.5">Peringatan & kalkulasi "Sisa Jarak Aman" akan berhenti di <strong id="label-safe-limit" class="text-amber-400">12%</strong> agar Anda tidak kehabisan daya di jalan.</p>
+                    <label class="block font-semibold text-slate-300 mb-1.5">Nomor WA Darurat (Crash Guard)</label>
+                    <input type="tel" id="input-emergency-phone" placeholder="6281234567890" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono text-white">
+                    <p class="text-[10px] text-slate-400 mt-1">Otomatis dipakai saat hitung mundur 15 detik Crash Guard selesai atau ditekan.</p>
                 </div>
 
                 <button id="btn-save-settings" onclick="saveSettings()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition">
@@ -618,8 +659,7 @@
                     <input type="number" id="fare-pickup-km" value="0" min="0" max="20" step="0.5" class="w-20 bg-slate-900 border border-emerald-500/60 rounded-lg px-2 py-1.5 text-right text-emerald-300 font-mono font-bold text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" oninput="onManualPickupInput()">
                 </div>
 
-                <div id="fare-breakdown" class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1 text-[11px] font-mono text-slate-300">
-                </div>
+                <div id="fare-breakdown" class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1 text-[11px] font-mono text-slate-300"></div>
 
                 <div class="flex items-center justify-between px-1">
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Ongkos (Bulat)</span>
@@ -651,10 +691,16 @@
                 </button>
             </div>
             <div class="p-4 space-y-4 text-xs">
+                <div class="flex items-center justify-between bg-red-500/10 border border-red-500/30 rounded-xl px-3 py-2">
+                    <span class="text-[11px] text-red-200 font-medium">Uji modal hitung mundur & tombol Batalkan</span>
+                    <button type="button" onclick="closeHistoryModal(); triggerCrashAlert();" class="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-[10px]">
+                        Tes Darurat
+                    </button>
+                </div>
+
                 <div id="odo-summary-grid" class="grid grid-cols-2 gap-2"></div>
 
-                <!-- Form Catat Manual -->
-                <div id="manual-log-form" class="bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-2">
+                <div id="manual-log-form" class="hidden bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-2">
                     <div class="flex items-center justify-between">
                         <p class="font-bold text-slate-200 text-[11px]">+ Catat Trip Manual</p>
                         <button onclick="toggleManualLogForm()" class="text-[10px] text-slate-400 hover:text-white">Tutup</button>
@@ -720,12 +766,65 @@
         </div>
     </div>
 
+    <!-- AR-HUD Mirror Overlay -->
+    <div id="hud-overlay" class="hidden fixed inset-0 z-[900] pointer-events-none flex flex-col items-center justify-center bg-black/95" style="transform: scaleX(-1);">
+        <div id="hud-mode-label" class="text-2xl font-black tracking-widest text-white uppercase mb-2">IDLE</div>
+        <div class="relative w-64 h-52 flex items-center justify-center">
+            <svg viewBox="0 0 220 175" class="w-full h-full overflow-visible">
+                <path d="M 24 148 A 92 92 0 1 1 196 148"
+                      fill="none" stroke="#1E293B" stroke-width="14" stroke-linecap="round" />
+                <path id="hud-gauge-arc"
+                      d="M 24 148 A 92 92 0 1 1 196 148"
+                      fill="none" stroke="#64748B" stroke-width="14" stroke-linecap="round"
+                      stroke-dasharray="432" stroke-dashoffset="432"
+                      class="transition-all duration-150" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pt-5">
+                <div id="hud-speed-num" class="font-mono text-7xl sm:text-8xl leading-none font-black text-white">0</div>
+                <div class="text-sm font-bold tracking-widest text-slate-300 mt-1">KM/J</div>
+            </div>
+        </div>
+        <div class="text-xs font-bold tracking-widest text-slate-400 mt-1">AR-HUD MIRROR</div>
+        <div id="hud-sub-info" class="font-mono text-sm text-slate-300 mt-2">0.0° • ~0 Wh/km</div>
+        <button type="button" onclick="toggleHudMode()" class="pointer-events-auto mt-6 px-6 py-2.5 rounded-full bg-slate-800 text-white font-bold text-sm border border-slate-600">
+            Keluar HUD
+        </button>
+    </div>
+
+    <!-- Crash / Fall Guard Modal -->
+    <div id="crash-modal" class="hidden fixed inset-0 z-[1080] bg-red-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-ev-card border-2 border-red-500 rounded-2xl w-full max-w-sm p-5 text-center space-y-4 shadow-2xl">
+            <div class="text-4xl">🚨</div>
+            <h3 class="text-lg font-extrabold text-red-400">Deteksi Guncangan Ekstrem!</h3>
+            <p class="text-xs text-slate-300">
+                Kirim lokasi GPS darurat ke WhatsApp dalam <strong id="crash-countdown" class="text-white text-base font-mono">15</strong> detik.
+            </p>
+            <div class="flex flex-col gap-2">
+                <button type="button" onclick="sendEmergencyWA()" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs">
+                    Kirim Lokasi Darurat Sekarang
+                </button>
+                <button type="button" onclick="cancelCrashAlert()" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">
+                    Saya Baik-baik Saja (Batalkan)
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Custom Toast -->
     <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[1100] px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-xs font-semibold shadow-2xl transition-all duration-300 opacity-0 pointer-events-none">
         Pesan
     </div>
 
     <script>
+        const DEFAULT_SPKLU_STATIONS = [
+            { name: '🏠 Rumah (SML Blok J No.52)', addr: 'Komp. Sanggar Mas Lestari RT.07/12, Tarajusari, Pameungpeuk', lat: -7.033642, lng: 107.583283, builtin: true },
+            { name: '⚡ Kopti (Gg. Tempe No.27)', addr: 'Dekat Sintya Mart, Margahayu Utara, Babakan Ciparay', lat: -6.946409, lng: 107.566997, builtin: true },
+            { name: 'SPKLU R2 ULP Banjaran', addr: 'Jl. Raya Banjaran Barat No.637', lat: -7.0468, lng: 107.5892, builtin: true },
+            { name: 'SPKLU R2 ULP Baleendah', addr: 'Jl. Jaksa Naranata No.1 Baleendah', lat: -7.0056, lng: 107.6247, builtin: true },
+            { name: 'SPKLU R2 PLN UIT JBT', addr: 'Jl. Moch. Toha KM 04 Ciseureuh', lat: -6.9567, lng: 107.6145, builtin: true },
+            { name: 'SPKLU R2 UP3 Bandung', addr: 'Jl. Soekarno Hatta No.436 Bandung', lat: -6.9515, lng: 107.6149, builtin: true }
+        ];
+
         const state = {
             activeProfile: 'swap',
             profiles: {
@@ -747,7 +846,8 @@
             currentSpeedKmh: 0,
             displayedSpeedKmh: 0,
             maxSpeedKmh: 0,
-            
+            prevSpeedKmh: 0,
+
             lastLat: null,
             lastLng: null,
             lastTimestamp: null,
@@ -755,7 +855,7 @@
             gpsLockedOnce: false,
             userLat: -7.033642,
             userLng: 107.583283,
-            
+
             simMode: false,
             simInterval: null,
 
@@ -775,11 +875,16 @@
             isRoundTrip: false,
             lockedPickupKm: null,
 
-            // Telemetri Pintar: Suhu Virtual, Voltase 60V, ODO & Riwayat (termasuk seed data tes pagi 30/12)
+            // Telemetri Pintar & Safety
             ambientTempC: 28,
             battTempC: 28,
             weatherFetched: false,
             tripStartBattPct: null,
+            emergencyPhone: '',
+            tiltOffsetDeg: 0,
+            currentPitchDeg: 0,
+            hudActive: false,
+            soundActive: false,
             odoByProfile: { ab: 0, single_ab: 1.25, c: 23.63, swap: 0 },
             tripHistory: [
                 { date: '30/12 07:56', profile: 'single_ab', distKm: 1.25, durSec: 340, usedPct: 3, kmPerPct: '0.42' },
@@ -794,18 +899,19 @@
         let deferredInstallPrompt = null;
         let speedAnimStarted = false;
         let wakeLockSentinel = null;
+        let tempSpare = 2;
+        let toastTimeout = null;
+
+        // Web Audio Active EV Sound & Crash Guard timers
+        let audioCtx = null, oscMain = null, gainNode = null, crashTimer = null, crashSecLeft = 15;
 
         async function requestWakeLock() {
             if (!('wakeLock' in navigator)) return;
             try {
                 if (wakeLockSentinel) return;
                 wakeLockSentinel = await navigator.wakeLock.request('screen');
-                wakeLockSentinel.addEventListener('release', () => {
-                    wakeLockSentinel = null;
-                });
-            } catch (err) {
-                console.warn('Wake Lock gagal:', err.message);
-            }
+                wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+            } catch (err) {}
         }
 
         async function releaseWakeLock() {
@@ -854,6 +960,7 @@
             loadSessionState();
             initMap();
             initGPS();
+            initSafetySensors();
             startSpeedAnimator();
             updateUI();
 
@@ -1256,6 +1363,7 @@
             state.tripDistanceKm = 0;
             state.tripDurationSec = 0;
             state.maxSpeedKmh = 0;
+            state.currentSpeedKmh = 0;
             state.lastLat = null;
             state.lastLng = null;
             state.lockedPickupKm = 0;
@@ -1306,20 +1414,23 @@
         function toggleSimMode() {
             state.simMode = !state.simMode;
             const btn = document.getElementById('btn-sim-mode');
-            
+
             if (state.simMode) {
                 btn.classList.add('bg-blue-600', 'text-white', 'border-blue-500');
                 btn.classList.remove('bg-slate-800', 'text-slate-300', 'border-slate-700');
                 updateGpsStatus('Mode Simulasi 10x', 'bg-blue-400');
                 showToast('Mode Simulasi 10x Aktif! Tekan MULAI TRIP.');
 
+                const glideCycle = [24, 35, 48, 63, 54, 46, 38, 30, 22, 14, 7, 0];
                 state.simInterval = setInterval(() => {
                     if (state.isTracking) {
-                        const simSpeed = 40 + (Math.random() * 10);
+                        const idx = Math.floor(state.tripDurationSec / 10) % glideCycle.length;
+                        const simSpeed = glideCycle[idx];
                         state.currentSpeedKmh = simSpeed;
+                        state.currentPitchDeg = (simSpeed > 55 ? 4.8 : (idx >= 4 && idx <= 9 ? -4.2 : 0.8)) - state.tiltOffsetDeg;
                         if (simSpeed > state.maxSpeedKmh) state.maxSpeedKmh = simSpeed;
-                        
-                        const distDelta = (simSpeed / 3600) * 10; 
+
+                        const distDelta = (simSpeed / 3600) * 10;
                         addDistanceAndDrainBattery(distDelta);
                         moveSimMarkerAlongRoute();
 
@@ -1513,7 +1624,6 @@
                 const distKm = route.distance / 1000;
 
                 if (straightChainKm > 5 && distKm < straightChainKm * 0.35) {
-                    console.warn('OSRM distance anomaly:', { distKm, straightChainKm, activeWp });
                     const fallbackKm = Number((straightChainKm * 1.25).toFixed(1));
                     const fallbackCoords = buildFallbackCoords();
                     state.routeDistanceKm = fallbackKm;
@@ -1568,7 +1678,6 @@
                 updateRouteRemainingUI();
                 updateRouteBatteryCheck();
             } catch (err) {
-                console.error('Gagal menghitung rute OSRM:', err);
                 drawRoutePolyline(buildFallbackCoords(), true);
                 if (!silent) showToast('Gagal memuat rute jalan raya, menampilkan garis arah langsung.');
                 updateRouteRemainingUI();
@@ -1699,14 +1808,14 @@
             }
         }
 
-        let tempSpare = 2;
-
         function openSettings() {
+            tempSpare = state.safetySparePct;
             document.getElementById('input-batt-pct').value = Math.round(state.battPct);
             document.getElementById('input-max-range').value = state.maxRangeKm;
             document.getElementById('input-load-kg').value = state.loadWeightKg;
             document.getElementById('input-cutoff').value = state.bmsCutoffPct;
-            selectSpare(state.safetySparePct);
+            document.getElementById('input-emergency-phone').value = state.emergencyPhone || '';
+            selectSpare(tempSpare);
             updateProfileButtonsUI();
             resetSaveButtonUI();
             updateSettingLabels();
@@ -1740,7 +1849,7 @@
 
         function adjustValue(inputId, delta, min, max) {
             const el = document.getElementById(inputId);
-            let val = Math.min(max, Math.max(min, (parseInt(el.value) || 0) + delta));
+            const val = Math.min(max, Math.max(min, (parseInt(el.value) || 0) + delta));
             el.value = val;
             resetSaveButtonUI();
             updateSettingLabels();
@@ -1751,11 +1860,11 @@
             const b1 = document.getElementById('spare-btn-1');
             const b2 = document.getElementById('spare-btn-2');
             b1.className = val === 1
-                ? 'py-2.5 rounded-xl font-bold text-sm border transition bg-amber-500/20 border-amber-500 text-amber-400'
-                : 'py-2.5 rounded-xl font-bold text-sm border transition bg-slate-800 border-slate-700 text-slate-300';
+                ? 'py-2 rounded-xl font-bold border transition bg-amber-500/20 border-amber-500 text-amber-400'
+                : 'py-2 rounded-xl font-bold border transition bg-slate-800 border-slate-700 text-slate-300';
             b2.className = val === 2
-                ? 'py-2.5 rounded-xl font-bold text-sm border transition bg-amber-500/20 border-amber-500 text-amber-400'
-                : 'py-2.5 rounded-xl font-bold text-sm border transition bg-slate-800 border-slate-700 text-slate-300';
+                ? 'py-2 rounded-xl font-bold border transition bg-amber-500/20 border-amber-500 text-amber-400'
+                : 'py-2 rounded-xl font-bold border transition bg-slate-800 border-slate-700 text-slate-300';
             resetSaveButtonUI();
             updateSettingLabels();
         }
@@ -1795,7 +1904,6 @@
                 }
             }
 
-            document.getElementById('label-cutoff').innerText = `${cutoff}%`;
             document.getElementById('label-safe-limit').innerText = `${cutoff + tempSpare}%`;
             document.getElementById('label-load-kg').innerText = `${loadKg} kg`;
             document.getElementById('label-effective-range').innerText = `${effRange.toFixed(1)} km`;
@@ -1814,11 +1922,13 @@
 
         function saveSettings() {
             state.battPct = Math.min(100, Math.max(0, parseFloat(document.getElementById('input-batt-pct').value) || 100));
-            state.maxRangeKm = Math.max(10, parseFloat(document.getElementById('input-max-range').value) || 50);
+            state.maxRangeKm = Math.max(5, parseFloat(document.getElementById('input-max-range').value) || 50);
             state.loadWeightKg = Math.min(250, Math.max(100, parseInt(document.getElementById('input-load-kg').value) || 160));
-            state.bmsCutoffPct = Math.min(50, Math.max(0, parseInt(document.getElementById('input-cutoff').value) || 0));
+            state.bmsCutoffPct = Math.min(50, Math.max(0, parseInt(document.getElementById('input-cutoff').value) || 10));
             state.safetySparePct = tempSpare;
+            state.emergencyPhone = (document.getElementById('input-emergency-phone').value || '').replace(/\D/g, '');
             persistSettings();
+            persistExtrasState();
             updateProfileButtonsUI();
             updateUI();
 
@@ -1830,7 +1940,6 @@
             showToast('Kalibrasi baterai & beban berhasil disimpan!');
         }
 
-        let toastTimeout;
         function showToast(msg) {
             const toast = document.getElementById('toast');
             toast.innerText = msg;
@@ -1855,6 +1964,7 @@
             requestAnimationFrame(animateSpeed);
         }
 
+        // === FARE CALCULATOR (TATANGGAQ) ===
         let fareService = 'qbike';
         let lastFareWaText = '';
 
@@ -1941,7 +2051,6 @@
             }
 
             const legs = hasPickupLeg ? allLegs.slice(1) : allLegs;
-
             const timeStr = document.getElementById('fare-time').value || '12:00';
             const night = isNightHour(timeStr);
             document.getElementById('fare-night-badge').classList.toggle('hidden', !night);
@@ -1950,16 +2059,14 @@
             const cargoExtraPerLeg = fareService !== 'qbike' ? (parseInt(document.getElementById('fare-cargo').value) || 0) : 0;
 
             let sumBase = 0, sumNight = 0, sumBonceng = 0, sumCargo = 0;
-            const lines = [], waSegLines = [];
+            const lines = [];
 
             legs.forEach((rawKm, i) => {
-                // Bulatkan jarak ke 1 desimal (0,1 km) dulu agar hitungan tidak pecahan aneh
                 const km = Math.round(rawKm * 10) / 10;
                 const distFare = km <= 4.5 ? 9500 : Math.round(9500 + ((km - 4.5) * 2000));
                 sumBase += distFare;
                 const segLabel = hasPickupLeg ? `Segmen ${i + 1} (T${i + 1}→T${i + 2})` : `Segmen ${i + 1}`;
                 lines.push(`<div class="flex justify-between"><span>${segLabel} (${km.toFixed(1)} km)</span><span>${formatRp(distFare)}</span></div>`);
-                waSegLines.push(`${segLabel} (${km.toFixed(1)} km) ${formatRp(distFare)}`);
                 if (night) sumNight += (km <= 12 ? 5000 : Math.round((distFare * 0.20) / 100) * 100);
                 if (isBonceng) sumBonceng += (km <= 12 ? 5000 : Math.round((distFare * 0.25) / 100) * 100);
                 if (cargoExtraPerLeg > 0) sumCargo += cargoExtraPerLeg;
@@ -2011,7 +2118,7 @@
                 pickupKm > 3 ? `Jemput ${pickupKm} km menunggu konfirmasi driver` : `Jemput <=3km gratis menunggu konfirmasi driver`
             ];
             const gmapsLink = getGoogleMapsUrl();
-            if (gmapsLink) waLines.push(``, `Rute Google Maps:`, gmapsLink);
+            if (gmapsLink) waLines.push('', 'Rute Google Maps:', gmapsLink);
             lastFareWaText = waLines.join('\n');
         }
 
@@ -2197,6 +2304,156 @@
             }
         }
 
+        // === HUD, EV SOUND, GAUGE ARC & CRASH GUARD ===
+        function toggleHudMode() {
+            state.hudActive = !state.hudActive;
+            document.body.classList.toggle('hud-active', state.hudActive);
+            document.getElementById('hud-overlay').classList.toggle('hidden', !state.hudActive);
+            updateCockpitPowerAndGear();
+        }
+
+        function toggleEvSound() {
+            try {
+                if (!state.soundActive) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioCtx();
+                    oscMain = audioCtx.createOscillator();
+                    gainNode = audioCtx.createGain();
+                    oscMain.type = 'sawtooth';
+                    oscMain.frequency.value = 60;
+                    gainNode.gain.value = 0.001;
+                    oscMain.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    oscMain.start();
+                    state.soundActive = true;
+                    showToast('Active EV Sound aktif.');
+                } else {
+                    if (audioCtx) audioCtx.close();
+                    audioCtx = null;
+                    state.soundActive = false;
+                    showToast('Active EV Sound dimatikan.');
+                }
+                document.getElementById('btn-ev-sound').classList.toggle('text-emerald-400', state.soundActive);
+            } catch (e) {
+                showToast('Web Audio tidak didukung.');
+            }
+        }
+
+        function updateEvSoundPitch(spd) {
+            if (!state.soundActive || !audioCtx || !oscMain || !gainNode) return;
+            const now = audioCtx.currentTime;
+            oscMain.frequency.setTargetAtTime(spd < 1.5 ? 55 : Math.min(420, 65 + spd * 4.2), now, 0.08);
+            gainNode.gain.setTargetAtTime(spd < 1.5 ? 0.005 : Math.min(0.08, 0.015 + spd * 0.0009), now, 0.08);
+        }
+
+        function calibrateTilt() {
+            state.tiltOffsetDeg += state.currentPitchDeg;
+            state.currentPitchDeg = 0;
+            persistExtrasState();
+            updateUI();
+            showToast('Kemiringan dikalibrasi ke 0.0°.');
+        }
+
+        function triggerCrashAlert() {
+            clearInterval(crashTimer);
+            crashSecLeft = 15;
+            document.getElementById('crash-countdown').textContent = crashSecLeft;
+            document.getElementById('crash-modal').classList.remove('hidden');
+            crashTimer = setInterval(() => {
+                crashSecLeft--;
+                document.getElementById('crash-countdown').textContent = Math.max(0, crashSecLeft);
+                if (crashSecLeft <= 0) {
+                    clearInterval(crashTimer);
+                    sendEmergencyWA();
+                }
+            }, 1000);
+        }
+
+        function cancelCrashAlert() {
+            clearInterval(crashTimer);
+            document.getElementById('crash-modal').classList.add('hidden');
+            showToast('Peringatan darurat dibatalkan.');
+        }
+
+        function sendEmergencyWA() {
+            clearInterval(crashTimer);
+            const text = encodeURIComponent(`DARURAT EVNav Pro! Guncangan ekstrem terdeteksi. Lokasi: https://maps.google.com/?q=${state.userLat},${state.userLng}`);
+            const target = state.emergencyPhone ? `https://wa.me/${state.emergencyPhone}?text=${text}` : `https://wa.me/?text=${text}`;
+            window.open(target, '_blank');
+            document.getElementById('crash-modal').classList.add('hidden');
+        }
+
+        function initSafetySensors() {
+            window.addEventListener('deviceorientation', (e) => {
+                if (typeof e.beta === 'number' && !state.simMode) {
+                    state.currentPitchDeg = (e.beta - 45) - state.tiltOffsetDeg;
+                }
+            });
+            window.addEventListener('devicemotion', (e) => {
+                if (!state.isTracking || !e.accelerationIncludingGravity) return;
+                const { x = 0, y = 0, z = 0 } = e.accelerationIncludingGravity;
+                if (Math.sqrt(x * x + y * y + z * z) > 36 && document.getElementById('crash-modal').classList.contains('hidden')) {
+                    triggerCrashAlert();
+                }
+            });
+        }
+
+        function updateCockpitPowerAndGear() {
+            const spd = state.currentSpeedKmh || 0;
+            const accel = spd - state.prevSpeedKmh;
+            state.prevSpeedKmh = spd;
+
+            const speedEl = document.getElementById('speed-display');
+            const gaugeArc = document.getElementById('speed-gauge-arc');
+            const badgeEl = document.getElementById('drive-mode-badge');
+            const labelEl = document.getElementById('power-label');
+            const whEl = document.getElementById('wh-per-km');
+
+            let mode = 'IDLE', colorCls = 'text-white', strokeHex = '#64748B', badgeCls = 'bg-slate-800 text-white border-slate-600', label = 'PARK / IDLE (0 W)', wh = '~0 Wh/km';
+            if (spd < 1.5) {
+                mode = 'IDLE';
+                strokeHex = '#94A3B8';
+            } else if (accel < -2.0) {
+                mode = 'CRUISE'; colorCls = 'text-blue-400'; strokeHex = '#3B82F6'; badgeCls = 'bg-blue-500/20 text-blue-300 border-blue-500/40'; label = 'COAST / CRUISE (0 W)'; wh = '~6 Wh/km';
+            } else if (spd <= 40) {
+                mode = 'ECO'; colorCls = 'text-emerald-400'; strokeHex = '#10B981'; badgeCls = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'; label = 'ECO • HEMAT DAYA'; wh = '~22 Wh/km';
+            } else if (spd <= 59) {
+                mode = 'URBAN'; colorCls = 'text-amber-400'; strokeHex = '#F59E0B'; badgeCls = 'bg-amber-500/20 text-amber-300 border-amber-500/40'; label = 'URBAN • DAYA MENENGAH'; wh = '~34 Wh/km';
+            } else {
+                mode = 'SPORT'; colorCls = 'text-red-400'; strokeHex = '#EF4444'; badgeCls = 'bg-red-500/20 text-red-300 border-red-500/40'; label = 'SPORT • DAYA TINGGI'; wh = '~48 Wh/km';
+            }
+
+            const totalArcLen = 432;
+            const ratio = Math.max(0, Math.min(1, spd / 75));
+            const offset = String(totalArcLen * (1 - ratio));
+
+            if (gaugeArc) {
+                gaugeArc.setAttribute('stroke', strokeHex);
+                gaugeArc.style.strokeDashoffset = offset;
+            }
+            const hudArc = document.getElementById('hud-gauge-arc');
+            if (hudArc) {
+                hudArc.setAttribute('stroke', strokeHex);
+                hudArc.style.strokeDashoffset = offset;
+            }
+
+            if (speedEl) speedEl.className = `font-mono text-5xl sm:text-7xl font-extrabold tracking-tighter drop-shadow-[0_0_20px_rgba(16,185,129,0.2)] transition-colors duration-150 ${colorCls}`;
+            if (badgeEl) { badgeEl.textContent = mode; badgeEl.className = `px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${badgeCls}`; }
+            if (labelEl) { labelEl.textContent = label; labelEl.className = colorCls; }
+            if (whEl) whEl.textContent = wh;
+
+            const hudMode = document.getElementById('hud-mode-label');
+            const hudNum = document.getElementById('hud-speed-num');
+            const hudSub = document.getElementById('hud-sub-info');
+            if (hudMode) { hudMode.textContent = mode; hudMode.className = `text-2xl font-black tracking-widest uppercase mb-2 ${colorCls}`; }
+            if (hudNum) { hudNum.textContent = Math.round(spd); hudNum.className = `font-mono text-7xl sm:text-8xl leading-none font-black ${colorCls}`; }
+            if (hudSub) hudSub.textContent = `${state.currentPitchDeg >= 0 ? '+' : ''}${state.currentPitchDeg.toFixed(1)}° • ${wh}`;
+
+            const tiltEl = document.getElementById('tilt-display');
+            if (tiltEl) tiltEl.textContent = `${state.currentPitchDeg >= 0 ? '+' : ''}${state.currentPitchDeg.toFixed(1)}°`;
+            updateEvSoundPitch(spd);
+        }
+
         function syncRouteBatteryStatus() {
             if (state.routeCoords && state.routeCoords.length > 1) {
                 updateRouteRemainingUI();
@@ -2265,21 +2522,15 @@
 
             syncRouteBatteryStatus();
             updateTelemetryUI();
+            updateCockpitPowerAndGear();
         }
 
-        // === FITUR BARU: SUHU VIRTUAL, VOLTASE 60V, RIWAYAT/ODO & SPKLU FAVORIT ===
-        const DEFAULT_SPKLU_STATIONS = [
-            { name: '🏠 Rumah (SML Blok J No.52)', addr: 'Komp. Sanggar Mas Lestari RT.07/12, Tarajusari, Pameungpeuk', lat: -7.033642, lng: 107.583283, builtin: true },
-            { name: '⚡ Kopti (Gg. Tempe No.27)', addr: 'Dekat Sintya Mart, Margahayu Utara, Babakan Ciparay', lat: -6.946409, lng: 107.566997, builtin: true },
-            { name: 'SPKLU R2 ULP Banjaran', addr: 'Jl. Raya Banjaran Barat No.637', lat: -7.0468, lng: 107.5892, builtin: true },
-            { name: 'SPKLU R2 ULP Baleendah', addr: 'Jl. Jaksa Naranata No.1 Baleendah', lat: -7.0056, lng: 107.6247, builtin: true },
-            { name: 'SPKLU R2 PLN UIT JBT', addr: 'Jl. Moch. Toha KM 04 Ciseureuh', lat: -6.9567, lng: 107.6145, builtin: true },
-            { name: 'SPKLU R2 UP3 Bandung', addr: 'Jl. Soekarno Hatta No.436 Bandung', lat: -6.9515, lng: 107.6149, builtin: true }
-        ];
-
+        // === TELEMETRI, RIWAYAT/ODO & SPKLU FAVORIT ===
         function persistExtrasState() {
             try {
                 localStorage.setItem('evnav_extras', JSON.stringify({
+                    emergencyPhone: state.emergencyPhone,
+                    tiltOffsetDeg: state.tiltOffsetDeg,
                     odoByProfile: state.odoByProfile,
                     tripHistory: state.tripHistory,
                     favoriteStations: state.favoriteStations
@@ -2292,6 +2543,8 @@
                 const raw = localStorage.getItem('evnav_extras');
                 if (!raw) return;
                 const d = JSON.parse(raw);
+                if (typeof d.emergencyPhone === 'string') state.emergencyPhone = d.emergencyPhone;
+                if (typeof d.tiltOffsetDeg === 'number') state.tiltOffsetDeg = d.tiltOffsetDeg;
                 if (d.odoByProfile) state.odoByProfile = { ab: 0, single_ab: 1.25, c: 23.63, swap: 0, ...d.odoByProfile };
                 if (Array.isArray(d.tripHistory) && d.tripHistory.length > 0) state.tripHistory = d.tripHistory;
                 if (Array.isArray(d.favoriteStations)) state.favoriteStations = d.favoriteStations;
@@ -2317,7 +2570,6 @@
             const voltEl = document.getElementById('batt-volt-display');
             const odoEl = document.getElementById('batt-odo-display');
 
-            // Model Suhu Virtual: naik saat kecepatan/beban tinggi, turun saat pelan/berhenti
             const loadFactor = Math.max(0.8, state.loadWeightKg / 160);
             const targetTemp = state.ambientTempC + Math.min(18, (Math.max(0, state.currentSpeedKmh) / 50) * 12 * loadFactor);
             state.battTempC += (targetTemp - state.battTempC) * 0.04;
@@ -2330,7 +2582,6 @@
                     : (t >= 36 ? 'font-mono text-xs font-bold text-amber-400 mt-0.5' : 'font-mono text-xs font-bold text-emerald-400 mt-0.5');
             }
 
-            // Estimasi Voltase 60V (67.2V penuh -> 52.0V kosong) + simulasi voltage sag saat ngebut
             if (voltEl) {
                 const restVolt = 52.0 + ((Math.max(0, Math.min(100, state.battPct)) / 100) * 15.2);
                 const sagVolt = state.currentSpeedKmh > 5 ? Math.min(3.2, (state.currentSpeedKmh / 55) * 2.2 * loadFactor) : 0;
