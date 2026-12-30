@@ -158,6 +158,9 @@
         html:not(.dark) #bar-level {
             box-shadow: none;
         }
+        html:not(.dark) #speed-gauge-track {
+            stroke: #CBD5E1 !important;
+        }
 
         /* Mode AR-HUD Mirror */
         body.hud-active #main-shell-main {
@@ -253,33 +256,39 @@
         </div>
     </header>
 
-    <!-- Main Dashboard Container -->
+    <!-- Main Dashboard Container (Split-Screen: Top Cockpit + Bottom Map on Mobile) -->
     <main id="main-shell-main" class="flex-1 flex flex-col lg:flex-row overflow-hidden relative transition-transform duration-200">
 
-        <!-- Left / Top Panel: Speedometer, Battery & Trip Controls -->
-        <section class="w-full lg:w-[400px] xl:w-[440px] flex flex-col bg-ev-dark border-b lg:border-b-0 lg:border-r border-slate-800 z-20 shrink-0 overflow-y-auto">
+        <!-- Left / Top Panel: Unified Compact Cockpit -->
+        <section class="w-full lg:w-[400px] xl:w-[440px] flex flex-col bg-ev-dark border-b lg:border-b-0 lg:border-r border-slate-800 z-20 shrink-0 overflow-y-auto px-3 py-2 space-y-2">
 
-            <!-- Alert Banner -->
-            <div id="alert-banner" class="hidden mx-3 mt-3 p-3 rounded-xl bg-red-500/15 border border-red-500/40 flex items-center gap-3 animate-pulse">
-                <i class="ph-fill ph-warning-octagon text-red-500 text-2xl shrink-0"></i>
-                <div class="text-xs">
+            <!-- Alert Banner (Dikembalikan agar updateUI tidak error) -->
+            <div id="alert-banner" class="hidden p-2.5 rounded-xl bg-red-500/15 border border-red-500/40 flex items-center gap-2.5 animate-pulse">
+                <i class="ph-fill ph-warning-octagon text-red-500 text-xl shrink-0"></i>
+                <div class="text-[11px]">
                     <p class="font-bold text-red-400" id="alert-title">Peringatan Baterai!</p>
                     <p class="text-red-200/80" id="alert-desc">Mendekati batas cut-off BMS. Segera cari colokan!</p>
                 </div>
             </div>
 
-            <!-- Primary Speedometer Card (Circular SVG Gauge + Side Telemetry) -->
-            <div class="py-2 px-3 sm:p-4 flex flex-col items-center justify-center relative">
-                <div class="w-full grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                    <!-- Kiri: Daya & Estimasi Wh/km -->
-                    <div class="text-right pr-1 space-y-0.5">
-                        <p id="power-label" class="text-[10px] sm:text-[11px] font-extrabold text-white leading-tight">PARK / IDLE (0 W)</p>
-                        <p id="wh-per-km" class="font-mono text-[11px] sm:text-xs font-bold text-slate-400">~0 Wh/km</p>
+            <!-- Unified Cockpit Card: Truly Wide Circular Speedometer + Side Telemetry + Single Full-Width Battery Bar -->
+            <div class="p-2.5 sm:p-3 rounded-2xl bg-ev-card border border-slate-800 shadow-lg space-y-1.5">
+                <!-- Baris 1: Kiri & Kanan lebar tetap SAMA (simetris) agar Busur Speedometer 100% presisi di tengah -->
+                <div class="w-full grid grid-cols-[106px_1fr_106px] sm:grid-cols-[120px_1fr_120px] items-center gap-1.5 sm:gap-2">
+                    <div class="text-left space-y-1 min-w-0 overflow-hidden">
+                        <div>
+                            <p id="power-label" class="text-[10px] font-extrabold text-white leading-tight truncate">PARK / IDLE (0 W)</p>
+                            <p id="wh-per-km" class="font-mono text-[10px] font-bold text-slate-400 leading-tight truncate">~0 Wh/km</p>
+                        </div>
+                        <div class="pt-0.5 flex items-center gap-1 text-[10px] text-slate-400 font-medium whitespace-nowrap">
+                            <i class="ph-fill ph-target text-blue-400"></i>
+                            <span>Akurasi: <span id="gps-accuracy" class="text-slate-200 font-mono">--</span> m</span>
+                        </div>
                     </div>
 
-                    <!-- Tengah: Busur Melingkar Speedometer -->
-                    <div class="relative w-40 h-32 sm:w-52 sm:h-40 flex items-center justify-center shrink-0">
-                        <svg viewBox="0 0 220 175" class="w-full h-full overflow-visible">
+                    <!-- Busur Melingkar Speedometer Diperlebar Penuh & Terkunci -->
+                    <div class="relative w-full h-28 sm:h-32 flex items-end justify-center -mb-1 min-w-0">
+                        <svg viewBox="0 0 360 155" class="w-full h-full overflow-visible" preserveAspectRatio="xMidYMid meet">
                             <defs>
                                 <linearGradient id="speedArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                                     <stop offset="0%" stop-color="#3B82F6" />
@@ -288,125 +297,112 @@
                                     <stop offset="100%" stop-color="#EF4444" />
                                 </linearGradient>
                             </defs>
-                            <path d="M 24 148 A 92 92 0 1 1 196 148"
-                                  fill="none" stroke="#1E293B" stroke-width="14" stroke-linecap="round" />
+                            <path id="speed-gauge-track" d="M 24 142 A 156 122 0 0 1 336 142"
+                                  fill="none" stroke="#1E293B" stroke-width="20" stroke-linecap="round" />
                             <path id="speed-gauge-arc"
-                                  d="M 24 148 A 92 92 0 1 1 196 148"
-                                  fill="none" stroke="#64748B" stroke-width="14" stroke-linecap="round"
-                                  stroke-dasharray="432" stroke-dashoffset="432"
-                                  class="transition-all duration-150" />
+                                  d="M 24 142 A 156 122 0 0 1 336 142"
+                                  fill="none" stroke="#64748B" stroke-width="20" stroke-linecap="round"
+                                  stroke-dasharray="452" stroke-dashoffset="452" />
                         </svg>
-                        <div class="absolute inset-0 flex flex-col items-center justify-center pt-4">
-                            <div class="flex items-baseline justify-center gap-1">
-                                <span id="speed-display" class="font-mono text-5xl sm:text-7xl font-extrabold tracking-tighter text-white drop-shadow-[0_0_20px_rgba(16,185,129,0.2)] transition-colors duration-150">0</span>
-                            </div>
-                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-widest -mt-0.5">km/j</span>
+                        <div class="absolute inset-0 flex flex-col items-center justify-end pb-0.5 gap-0.5">
+                            <span id="speed-display" class="font-mono tabular-nums text-6xl sm:text-7xl font-extrabold tracking-tight text-white drop-shadow-[0_0_20px_rgba(16,185,129,0.2)] transition-colors duration-150 leading-none">00</span>
+                            <span id="drive-mode-badge" class="inline-block px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-slate-800 text-white border border-slate-600 leading-none">IDLE</span>
                         </div>
                     </div>
 
-                    <!-- Kanan: Kemiringan & Status Crash Guard -->
-                    <div class="text-left pl-1 space-y-1">
-                        <button type="button" onclick="calibrateTilt()" class="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-slate-300 hover:text-emerald-400 transition" title="Ketuk untuk kalibrasi 0°">
-                            <i class="ph-bold ph-compass text-emerald-400"></i>
-                            <span id="tilt-display" class="font-mono text-emerald-400 font-bold">0.0°</span>
-                        </button>
-                        <p class="text-[10px] text-slate-400 font-medium">Guard: <strong class="text-emerald-400">Aktif</strong></p>
+                    <div class="text-right space-y-1 min-w-0">
+                        <div>
+                            <button type="button" onclick="calibrateTilt()" class="inline-flex items-center justify-end gap-1 text-[10px] sm:text-[11px] font-semibold text-slate-300 hover:text-emerald-400 transition whitespace-nowrap" title="Ketuk untuk kalibrasi 0°">
+                                <i class="ph-bold ph-compass text-emerald-400"></i>
+                                <span id="tilt-display" class="font-mono text-emerald-400 font-bold">0.0°</span>
+                            </button>
+                            <p class="text-[10px] text-slate-400 font-medium leading-tight whitespace-nowrap">Guard: <strong class="text-emerald-400">Aktif</strong></p>
+                        </div>
+                        <div class="pt-0.5 flex items-center justify-end gap-1 text-[10px] text-slate-400 font-medium whitespace-nowrap">
+                            <i class="ph-fill ph-gauge text-emerald-400"></i>
+                            <span>Maks: <span id="max-speed" class="text-slate-200 font-mono">0</span> km/j</span>
+                        </div>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-3 mt-1 text-[11px] font-medium text-slate-400">
-                    <span class="flex items-center gap-1"><i class="ph-fill ph-target text-blue-400"></i> Akurasi: <span id="gps-accuracy" class="text-slate-200">--</span> m</span>
-                    <span id="drive-mode-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-800 text-white border border-slate-600">IDLE</span>
-                    <span class="flex items-center gap-1"><i class="ph-fill ph-gauge text-emerald-400"></i> Maks: <span id="max-speed" class="text-slate-200">0</span> km/j</span>
-                </div>
-            </div>
-
-            <!-- Battery Health & Remaining Range Card -->
-            <div class="mx-3 mb-2.5 p-3.5 rounded-2xl bg-ev-card border border-slate-800 shadow-lg">
-                <div class="flex items-center justify-between mb-2">
-                    <div class="flex items-center gap-2">
-                        <i id="battery-icon" class="ph-fill ph-battery-charging-vertical text-emerald-400 text-xl"></i>
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Estimasi Baterai</span>
+                <!-- Baris 2: Persentase Baterai & Sisa Jarak Aman (Menempel Dekat Busur) -->
+                <div class="flex items-end justify-between px-0.5 pt-0.5">
+                    <div class="flex items-baseline gap-1">
+                        <i id="battery-icon" class="ph-fill ph-battery-charging-vertical text-emerald-400 text-base self-center"></i>
+                        <span id="batt-percent-display" class="font-mono text-2xl font-extrabold text-emerald-400 leading-none">100</span>
+                        <span class="text-xs font-bold text-emerald-500/80">%</span>
+                        <span class="text-[10px] text-slate-400 ml-1">Riil: <strong id="batt-real-display" class="text-slate-300 font-mono">100%</strong></span>
                     </div>
-                    <span id="bms-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-                        Cut-off: 10% (+2% Spare)
-                    </span>
-                </div>
-
-                <div class="flex items-end justify-between mb-2.5">
-                    <div>
-                        <span id="batt-percent-display" class="font-mono text-4xl font-extrabold text-emerald-400">100</span>
-                        <span class="text-lg font-bold text-emerald-500/80">%</span>
-                        <p class="text-[10px] text-slate-400 font-medium mt-0.5">Riil di BMS: <strong id="batt-real-display" class="text-slate-300 font-mono">100%</strong></p>
-                    </div>
-                    <div class="text-right">
-                        <p class="text-[10px] text-slate-400 uppercase font-semibold">Sisa Jarak Aman</p>
-                        <p class="font-mono text-2xl font-bold text-white leading-none mt-0.5">
-                            <span id="range-safe-display">44.0</span> <span class="text-xs font-sans font-medium text-slate-400">km</span>
-                        </p>
+                    <div class="flex items-baseline gap-1">
+                        <span class="text-[9px] text-slate-400 uppercase font-semibold">Sisa</span>
+                        <span id="range-safe-display" class="font-mono text-lg font-bold text-white leading-none">44.0</span>
+                        <span class="text-[10px] text-slate-400">km</span>
                     </div>
                 </div>
 
-                <div class="relative w-full h-3.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700/80">
+                <!-- Baris 3: Satu Bar Baterai Panjang -->
+                <div class="relative w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-700/80">
                     <div id="bar-level" class="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-300 ease-out" style="width: 100%"></div>
                 </div>
 
-                <div class="flex justify-between items-center mt-2 text-[10px] text-slate-400 font-medium">
-                    <span>0% Layar = <strong id="safe-limit-pct" class="text-amber-400">12%</strong> Riil</span>
-                    <span>Total s/d 0% riil: <strong id="range-total-display" class="text-slate-300">50.0 km</strong></span>
+                <!-- Baris 4: Info Batas Aman & Cut-off -->
+                <div class="flex items-center justify-between text-[9px] sm:text-[10px] text-slate-400 font-medium px-0.5">
+                    <span>0% = <strong id="safe-limit-pct" class="text-amber-400">12%</strong> Riil</span>
+                    <span id="bms-badge" class="font-mono text-slate-300">Cut-off: 10% (+2% Spare)</span>
+                    <span>Total: <strong id="range-total-display" class="text-slate-300">50.0 km</strong></span>
                 </div>
 
-                <!-- Telemetri Pintar: Suhu Virtual, Voltase 60V & Odometer -->
-                <div class="grid grid-cols-3 gap-1.5 mt-2.5 pt-2.5 border-t border-slate-800/80 text-center">
-                    <div class="bg-slate-900/60 rounded-lg py-1.5 px-1 border border-slate-800">
-                        <p class="text-[9px] text-slate-400 uppercase font-semibold">Suhu Pack</p>
-                        <p id="batt-temp-display" class="font-mono text-xs font-bold text-emerald-400 mt-0.5">28°C</p>
+                <!-- Baris 5: Telemetri Pintar (Suhu Pack, Voltase 60V, ODO Profil) -->
+                <div class="grid grid-cols-3 gap-1.5 pt-1 text-center">
+                    <div class="bg-slate-900/60 rounded-lg py-1 px-1 border border-slate-800">
+                        <p class="text-[8px] sm:text-[9px] text-slate-400 uppercase font-semibold">Suhu Pack</p>
+                        <p id="batt-temp-display" class="font-mono text-xs font-bold text-emerald-400 leading-tight mt-0.5">28°C</p>
                     </div>
-                    <div class="bg-slate-900/60 rounded-lg py-1.5 px-1 border border-slate-800">
-                        <p class="text-[9px] text-slate-400 uppercase font-semibold">Voltase 60V</p>
-                        <p id="batt-volt-display" class="font-mono text-xs font-bold text-blue-400 mt-0.5">67.2V</p>
+                    <div class="bg-slate-900/60 rounded-lg py-1 px-1 border border-slate-800">
+                        <p class="text-[8px] sm:text-[9px] text-slate-400 uppercase font-semibold">Voltase 60V</p>
+                        <p id="batt-volt-display" class="font-mono text-xs font-bold text-blue-400 leading-tight mt-0.5">67.2V</p>
                     </div>
-                    <div class="bg-slate-900/60 rounded-lg py-1.5 px-1 border border-slate-800">
-                        <p class="text-[9px] text-slate-400 uppercase font-semibold">ODO Profil</p>
-                        <p id="batt-odo-display" class="font-mono text-xs font-bold text-slate-200 mt-0.5">0.0 km</p>
+                    <div class="bg-slate-900/60 rounded-lg py-1 px-1 border border-slate-800">
+                        <p class="text-[8px] sm:text-[9px] text-slate-400 uppercase font-semibold">ODO Profil</p>
+                        <p id="batt-odo-display" class="font-mono text-xs font-bold text-slate-200 leading-tight mt-0.5">0.0 km</p>
                     </div>
                 </div>
             </div>
 
             <!-- Trip Stats Grid -->
-            <div class="mx-3 mb-2.5 grid grid-cols-3 gap-2">
-                <div class="bg-ev-card border border-slate-800 rounded-xl p-2.5 text-center shadow">
-                    <p class="text-[9px] font-semibold uppercase tracking-wider text-slate-400">Trip Jarak</p>
-                    <p class="font-mono text-base sm:text-lg font-bold text-white leading-tight mt-0.5">
-                        <span id="trip-dist">0.00</span> <span class="text-[10px] font-sans font-normal text-slate-400">km</span>
+            <div class="grid grid-cols-3 gap-1.5">
+                <div class="bg-ev-card border border-slate-800 rounded-xl py-1.5 px-2 text-center shadow">
+                    <p class="text-[8px] sm:text-[9px] font-semibold uppercase tracking-wider text-slate-400">Trip Jarak</p>
+                    <p class="font-mono text-sm sm:text-base font-bold text-white leading-tight mt-0.5">
+                        <span id="trip-dist">0.00</span> <span class="text-[9px] font-sans font-normal text-slate-400">km</span>
                     </p>
                 </div>
-                <div class="bg-ev-card border border-slate-800 rounded-xl p-2.5 text-center shadow">
-                    <p class="text-[9px] font-semibold uppercase tracking-wider text-slate-400">Durasi</p>
-                    <p id="trip-time" class="font-mono text-base sm:text-lg font-bold text-white leading-tight mt-0.5">00:00</p>
+                <div class="bg-ev-card border border-slate-800 rounded-xl py-1.5 px-2 text-center shadow">
+                    <p class="text-[8px] sm:text-[9px] font-semibold uppercase tracking-wider text-slate-400">Durasi</p>
+                    <p id="trip-time" class="font-mono text-sm sm:text-base font-bold text-white leading-tight mt-0.5">00:00</p>
                 </div>
-                <div class="bg-ev-card border border-slate-800 rounded-xl p-2.5 text-center shadow">
-                    <p class="text-[9px] font-semibold uppercase tracking-wider text-slate-400">Rata-Rata</p>
-                    <p class="font-mono text-base sm:text-lg font-bold text-white leading-tight mt-0.5">
-                        <span id="trip-avg">0</span> <span class="text-[10px] font-sans font-normal text-slate-400">km/j</span>
+                <div class="bg-ev-card border border-slate-800 rounded-xl py-1.5 px-2 text-center shadow">
+                    <p class="text-[8px] sm:text-[9px] font-semibold uppercase tracking-wider text-slate-400">Rata-Rata</p>
+                    <p class="font-mono text-sm sm:text-base font-bold text-white leading-tight mt-0.5">
+                        <span id="trip-avg">0</span> <span class="text-[9px] font-sans font-normal text-slate-400">km/j</span>
                     </p>
                 </div>
             </div>
 
-            <!-- Action Buttons -->
-            <div class="mx-3 mb-3 flex gap-2">
-                <button id="btn-start-pause" onclick="toggleTrip()" class="flex-1 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white shadow-lg shadow-emerald-600/20 transition">
-                    <i class="ph-fill ph-play text-lg" id="icon-start-pause"></i>
+            <!-- Action Buttons (Single Row) -->
+            <div class="flex gap-2">
+                <button id="btn-start-pause" onclick="toggleTrip()" class="flex-1 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white shadow-lg shadow-emerald-600/20 transition">
+                    <i class="ph-fill ph-play text-base" id="icon-start-pause"></i>
                     <span id="text-start-pause">MULAI TRIP</span>
                 </button>
-                <button onclick="confirmResetTrip()" class="px-4 py-3 rounded-xl font-bold text-sm bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-300 border border-slate-700 transition flex items-center justify-center" title="Reset Trip Meter">
+                <button onclick="confirmResetTrip()" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-300 border border-slate-700 transition flex items-center justify-center shrink-0" title="Reset Trip Meter">
                     <i class="ph-bold ph-arrow-counter-clockwise text-lg"></i>
                 </button>
             </div>
         </section>
 
         <!-- Right / Bottom Panel: Interactive Map & Motorcycle Navigation -->
-        <section class="flex-1 relative min-h-[280px] lg:min-h-0 flex flex-col">
+        <section class="flex-1 relative min-h-[260px] lg:min-h-0 flex flex-col">
             <!-- Turn-by-Turn Navigation Banner -->
             <div id="nav-banner" class="hidden absolute top-3 left-3 right-3 z-[450] bg-emerald-900/95 backdrop-blur-md border border-emerald-500/50 rounded-2xl p-3 shadow-2xl flex items-center gap-2.5">
                 <div class="w-10 h-10 rounded-xl bg-emerald-700/80 flex items-center justify-center shrink-0">
@@ -1302,7 +1298,7 @@
             const text = document.getElementById('text-start-pause');
             btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
             btn.classList.add('bg-amber-600', 'hover:bg-amber-500');
-            icon.className = 'ph-fill ph-pause text-lg';
+            icon.className = 'ph-fill ph-pause text-base';
             text.innerText = 'JEDA TRIP';
             requestWakeLock();
             clearInterval(timerInterval);
@@ -1329,7 +1325,7 @@
             } else {
                 btn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
                 btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
-                icon.className = 'ph-fill ph-play text-lg';
+                icon.className = 'ph-fill ph-play text-base';
                 text.innerText = 'LANJUTKAN TRIP';
                 clearInterval(timerInterval);
                 releaseWakeLock();
@@ -1373,7 +1369,7 @@
             const btn = document.getElementById('btn-start-pause');
             btn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
             btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
-            document.getElementById('icon-start-pause').className = 'ph-fill ph-play text-lg';
+            document.getElementById('icon-start-pause').className = 'ph-fill ph-play text-base';
             document.getElementById('text-start-pause').innerText = 'MULAI TRIP';
 
             persistSessionState();
@@ -1427,7 +1423,11 @@
                         const idx = Math.floor(state.tripDurationSec / 10) % glideCycle.length;
                         const simSpeed = glideCycle[idx];
                         state.currentSpeedKmh = simSpeed;
-                        state.currentPitchDeg = (simSpeed > 55 ? 4.8 : (idx >= 4 && idx <= 9 ? -4.2 : 0.8)) - state.tiltOffsetDeg;
+                        let simPitch = 0.8;
+                        if (idx === 3) simPitch = 6.8;
+                        else if (idx === 6 || idx === 7) simPitch = -7.2;
+                        else if (idx >= 4 && idx <= 9) simPitch = -4.2;
+                        state.currentPitchDeg = simPitch - state.tiltOffsetDeg;
                         if (simSpeed > state.maxSpeedKmh) state.maxSpeedKmh = simSpeed;
 
                         const distDelta = (simSpeed / 3600) * 10;
@@ -1954,11 +1954,28 @@
             if (speedAnimStarted) return;
             speedAnimStarted = true;
             const speedEl = document.getElementById('speed-display');
+            const gaugeArc = document.getElementById('speed-gauge-arc');
+            const hudArc = document.getElementById('hud-gauge-arc');
+            const hudNum = document.getElementById('hud-speed-num');
+            const totalArcLen = 452;
+
             function animateSpeed() {
                 const target = state.currentSpeedKmh || 0;
                 const diff = target - state.displayedSpeedKmh;
-                state.displayedSpeedKmh = Math.abs(diff) < 0.15 ? target : state.displayedSpeedKmh + diff * 0.2;
-                if (speedEl) speedEl.innerText = Math.round(state.displayedSpeedKmh);
+                state.displayedSpeedKmh = Math.abs(diff) < 0.08 ? target : state.displayedSpeedKmh + diff * 0.085;
+
+                const rounded = Math.max(0, Math.round(state.displayedSpeedKmh));
+                const padded = String(rounded).padStart(2, '0');
+                if (speedEl) speedEl.innerText = padded;
+                if (hudNum) hudNum.innerText = padded;
+
+                const ratio = Math.max(0, Math.min(1, state.displayedSpeedKmh / 75));
+                if (gaugeArc) {
+                    gaugeArc.style.strokeDashoffset = String(totalArcLen * (1 - ratio));
+                }
+                if (hudArc) {
+                    hudArc.style.strokeDashoffset = String(432 * (1 - ratio));
+                }
                 requestAnimationFrame(animateSpeed);
             }
             requestAnimationFrame(animateSpeed);
@@ -2418,39 +2435,48 @@
             } else if (spd <= 40) {
                 mode = 'ECO'; colorCls = 'text-emerald-400'; strokeHex = '#10B981'; badgeCls = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'; label = 'ECO • HEMAT DAYA'; wh = '~22 Wh/km';
             } else if (spd <= 59) {
-                mode = 'URBAN'; colorCls = 'text-amber-400'; strokeHex = '#F59E0B'; badgeCls = 'bg-amber-500/20 text-amber-300 border-amber-500/40'; label = 'URBAN • DAYA MENENGAH'; wh = '~34 Wh/km';
+                mode = 'URBAN'; colorCls = 'text-amber-400'; strokeHex = '#F59E0B'; badgeCls = 'bg-amber-500/20 text-amber-300 border-amber-500/40'; label = 'URBAN • SEDANG'; wh = '~34 Wh/km';
             } else {
                 mode = 'SPORT'; colorCls = 'text-red-400'; strokeHex = '#EF4444'; badgeCls = 'bg-red-500/20 text-red-300 border-red-500/40'; label = 'SPORT • DAYA TINGGI'; wh = '~48 Wh/km';
             }
 
-            const totalArcLen = 432;
+            const totalArcLen = 452;
             const ratio = Math.max(0, Math.min(1, spd / 75));
             const offset = String(totalArcLen * (1 - ratio));
 
             if (gaugeArc) {
                 gaugeArc.setAttribute('stroke', strokeHex);
-                gaugeArc.style.strokeDashoffset = offset;
             }
             const hudArc = document.getElementById('hud-gauge-arc');
             if (hudArc) {
                 hudArc.setAttribute('stroke', strokeHex);
-                hudArc.style.strokeDashoffset = offset;
             }
 
-            if (speedEl) speedEl.className = `font-mono text-5xl sm:text-7xl font-extrabold tracking-tighter drop-shadow-[0_0_20px_rgba(16,185,129,0.2)] transition-colors duration-150 ${colorCls}`;
-            if (badgeEl) { badgeEl.textContent = mode; badgeEl.className = `px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${badgeCls}`; }
-            if (labelEl) { labelEl.textContent = label; labelEl.className = colorCls; }
+            if (speedEl) speedEl.className = `font-mono tabular-nums text-6xl sm:text-7xl font-extrabold tracking-tight drop-shadow-[0_0_20px_rgba(16,185,129,0.2)] transition-colors duration-150 leading-none ${colorCls}`;
+            if (badgeEl) { badgeEl.textContent = mode; badgeEl.className = `px-2 py-0.5 rounded-full text-[9px] font-extrabold border ${badgeCls}`; }
+            if (labelEl) { labelEl.textContent = label; labelEl.className = `text-[10px] font-extrabold leading-tight truncate ${colorCls}`; }
             if (whEl) whEl.textContent = wh;
 
             const hudMode = document.getElementById('hud-mode-label');
             const hudNum = document.getElementById('hud-speed-num');
             const hudSub = document.getElementById('hud-sub-info');
             if (hudMode) { hudMode.textContent = mode; hudMode.className = `text-2xl font-black tracking-widest uppercase mb-2 ${colorCls}`; }
-            if (hudNum) { hudNum.textContent = Math.round(spd); hudNum.className = `font-mono text-7xl sm:text-8xl leading-none font-black ${colorCls}`; }
+            if (hudNum) { hudNum.className = `font-mono tabular-nums text-7xl sm:text-8xl leading-none font-black ${colorCls}`; }
             if (hudSub) hudSub.textContent = `${state.currentPitchDeg >= 0 ? '+' : ''}${state.currentPitchDeg.toFixed(1)}° • ${wh}`;
 
             const tiltEl = document.getElementById('tilt-display');
-            if (tiltEl) tiltEl.textContent = `${state.currentPitchDeg >= 0 ? '+' : ''}${state.currentPitchDeg.toFixed(1)}°`;
+            if (tiltEl) {
+                const pitch = state.currentPitchDeg;
+                tiltEl.textContent = `${pitch >= 0 ? '+' : ''}${pitch.toFixed(1)}°`;
+                let tiltColor = 'text-emerald-400';
+                if (pitch >= 6) tiltColor = 'text-red-400';
+                else if (pitch >= 2.5) tiltColor = 'text-amber-400';
+                else if (pitch <= -6) tiltColor = 'text-fuchsia-400';
+                else if (pitch <= -2.5) tiltColor = 'text-blue-400';
+                tiltEl.className = `font-mono font-bold ${tiltColor}`;
+                const tiltIcon = tiltEl.previousElementSibling;
+                if (tiltIcon) tiltIcon.className = `ph-bold ph-compass ${tiltColor}`;
+            }
             updateEvSoundPitch(spd);
         }
 
@@ -2486,10 +2512,10 @@
             document.getElementById('bms-badge').innerText = `Cut-off: ${state.bmsCutoffPct}% (+${state.safetySparePct}% Spare)`;
 
             if (displaySafePct <= 10) {
-                battEl.className = 'font-mono text-4xl font-extrabold text-red-500';
+                battEl.className = 'font-mono text-2xl font-extrabold text-red-500 leading-none';
                 barEl.className = 'h-full bg-gradient-to-r from-red-600 to-red-400 transition-all duration-300 ease-out';
-                iconEl.className = 'ph-fill ph-battery-warning text-red-500 text-xl';
-                alertEl.classList.remove('hidden');
+                iconEl.className = 'ph-fill ph-battery-warning text-red-500 text-base self-center';
+                if (alertEl) alertEl.classList.remove('hidden');
                 if (displaySafePct === 0) {
                     if (alertTitle) alertTitle.innerText = 'SEGERA MENEPI! (Batas Aman 0%)';
                     if (alertDesc) alertDesc.innerText = `Segera menepi atau tukar/cas baterai, mumpung masih ada spare ${state.safetySparePct}% sebelum BMS cut-off di ${state.bmsCutoffPct}%.`;
@@ -2498,15 +2524,15 @@
                     if (alertDesc) alertDesc.innerText = 'Mendekati batas cut-off BMS. Segera cari colokan!';
                 }
             } else if (displaySafePct <= 25) {
-                battEl.className = 'font-mono text-4xl font-extrabold text-amber-400';
+                battEl.className = 'font-mono text-2xl font-extrabold text-amber-400 leading-none';
                 barEl.className = 'h-full bg-gradient-to-r from-amber-600 to-amber-400 transition-all duration-300 ease-out';
-                iconEl.className = 'ph-fill ph-battery-low text-amber-400 text-xl';
-                alertEl.classList.add('hidden');
+                iconEl.className = 'ph-fill ph-battery-low text-amber-400 text-base self-center';
+                if (alertEl) alertEl.classList.add('hidden');
             } else {
-                battEl.className = 'font-mono text-4xl font-extrabold text-emerald-400';
+                battEl.className = 'font-mono text-2xl font-extrabold text-emerald-400 leading-none';
                 barEl.className = 'h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-300 ease-out';
-                iconEl.className = 'ph-fill ph-battery-charging-vertical text-emerald-400 text-xl';
-                alertEl.classList.add('hidden');
+                iconEl.className = 'ph-fill ph-battery-charging-vertical text-emerald-400 text-base self-center';
+                if (alertEl) alertEl.classList.add('hidden');
             }
 
             document.getElementById('max-speed').innerText = Math.round(state.maxSpeedKmh);
@@ -2578,8 +2604,8 @@
                 const t = Math.round(state.battTempC);
                 tempEl.innerText = `${t}°C`;
                 tempEl.className = t >= 42
-                    ? 'font-mono text-xs font-bold text-red-500 mt-0.5'
-                    : (t >= 36 ? 'font-mono text-xs font-bold text-amber-400 mt-0.5' : 'font-mono text-xs font-bold text-emerald-400 mt-0.5');
+                    ? 'font-mono text-xs font-bold text-red-500 leading-tight mt-0.5'
+                    : (t >= 36 ? 'font-mono text-xs font-bold text-amber-400 leading-tight mt-0.5' : 'font-mono text-xs font-bold text-emerald-400 leading-tight mt-0.5');
             }
 
             if (voltEl) {
@@ -2588,8 +2614,8 @@
                 const liveVolt = Math.max(48.0, restVolt - sagVolt);
                 voltEl.innerText = `${liveVolt.toFixed(1)}V`;
                 voltEl.className = liveVolt <= 54.0
-                    ? 'font-mono text-xs font-bold text-red-400 mt-0.5'
-                    : (sagVolt > 1.5 ? 'font-mono text-xs font-bold text-amber-400 mt-0.5' : 'font-mono text-xs font-bold text-blue-400 mt-0.5');
+                    ? 'font-mono text-xs font-bold text-red-400 leading-tight mt-0.5'
+                    : (sagVolt > 1.5 ? 'font-mono text-xs font-bold text-amber-400 leading-tight mt-0.5' : 'font-mono text-xs font-bold text-blue-400 leading-tight mt-0.5');
             }
 
             if (odoEl) {
