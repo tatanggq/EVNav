@@ -108,7 +108,9 @@
         html:not(.dark) .bg-slate-900\/70 {
             background-color: #F1F5F9 !important;
         }
-        html:not(.dark) #fav-name-input {
+        html:not(.dark) #fav-name-input,
+        html:not(.dark) #manual-log-form input,
+        html:not(.dark) #manual-log-form select {
             background-color: #FFFFFF !important;
             color: #0F172A !important;
             border-color: #CBD5E1 !important;
@@ -650,10 +652,36 @@
             </div>
             <div class="p-4 space-y-4 text-xs">
                 <div id="odo-summary-grid" class="grid grid-cols-2 gap-2"></div>
+
+                <!-- Form Catat Manual -->
+                <div id="manual-log-form" class="bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <p class="font-bold text-slate-200 text-[11px]">+ Catat Trip Manual</p>
+                        <button onclick="toggleManualLogForm()" class="text-[10px] text-slate-400 hover:text-white">Tutup</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="manual-profile" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs">
+                            <option value="single_ab">Single A/B</option>
+                            <option value="c">Single C</option>
+                            <option value="ab">Pararel A+B</option>
+                            <option value="swap">Swap Battery</option>
+                        </select>
+                        <input type="number" id="manual-dist" placeholder="Jarak (km)" step="0.1" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs">
+                        <input type="number" id="manual-dur" placeholder="Durasi (mnt)" step="1" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs">
+                        <input type="number" id="manual-pct" placeholder="Pakai (%)" step="1" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs">
+                    </div>
+                    <button onclick="addManualTripLog()" class="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition">
+                        Simpan ke Riwayat & ODO
+                    </button>
+                </div>
+
                 <div>
                     <div class="flex items-center justify-between mb-2">
                         <span class="font-bold text-slate-300 uppercase tracking-wider text-[10px]">Log Perjalanan Terakhir</span>
-                        <button onclick="clearTripHistory()" class="text-[10px] font-bold text-red-400 hover:underline">Hapus Log</button>
+                        <div class="flex items-center gap-3">
+                            <button onclick="toggleManualLogForm()" class="text-[10px] font-bold text-blue-400 hover:underline">+ Manual</button>
+                            <button onclick="clearTripHistory()" class="text-[10px] font-bold text-red-400 hover:underline">Hapus Log</button>
+                        </div>
                     </div>
                     <div id="trip-history-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
                 </div>
@@ -747,13 +775,16 @@
             isRoundTrip: false,
             lockedPickupKm: null,
 
-            // Telemetri Pintar: Suhu Virtual, Voltase 60V, ODO & Riwayat
+            // Telemetri Pintar: Suhu Virtual, Voltase 60V, ODO & Riwayat (termasuk seed data tes pagi 30/12)
             ambientTempC: 28,
             battTempC: 28,
             weatherFetched: false,
             tripStartBattPct: null,
-            odoByProfile: { ab: 0, single_ab: 0, c: 0, swap: 0 },
-            tripHistory: [],
+            odoByProfile: { ab: 0, single_ab: 1.25, c: 23.63, swap: 0 },
+            tripHistory: [
+                { date: '30/12 07:56', profile: 'single_ab', distKm: 1.25, durSec: 340, usedPct: 3, kmPerPct: '0.42' },
+                { date: '30/12 06:47', profile: 'c', distKm: 23.63, durSec: 3841, usedPct: 73, kmPerPct: '0.32' }
+            ],
             favoriteStations: []
         };
 
@@ -2261,8 +2292,8 @@
                 const raw = localStorage.getItem('evnav_extras');
                 if (!raw) return;
                 const d = JSON.parse(raw);
-                if (d.odoByProfile) state.odoByProfile = { ab: 0, single_ab: 0, c: 0, swap: 0, ...d.odoByProfile };
-                if (Array.isArray(d.tripHistory)) state.tripHistory = d.tripHistory;
+                if (d.odoByProfile) state.odoByProfile = { ab: 0, single_ab: 1.25, c: 23.63, swap: 0, ...d.odoByProfile };
+                if (Array.isArray(d.tripHistory) && d.tripHistory.length > 0) state.tripHistory = d.tripHistory;
                 if (Array.isArray(d.favoriteStations)) state.favoriteStations = d.favoriteStations;
             } catch (e) {}
         }
@@ -2316,9 +2347,47 @@
             }
         }
 
+        function toggleManualLogForm() {
+            const form = document.getElementById('manual-log-form');
+            if (form) form.classList.toggle('hidden');
+        }
+
+        function addManualTripLog() {
+            const profile = document.getElementById('manual-profile').value;
+            const distKm = parseFloat(document.getElementById('manual-dist').value);
+            const durMin = parseInt(document.getElementById('manual-dur').value) || 0;
+            const usedPct = parseInt(document.getElementById('manual-pct').value) || 0;
+            if (!distKm || distKm <= 0) {
+                showToast('Masukkan jarak (km) yang valid.');
+                return;
+            }
+            const now = new Date();
+            const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            const kmPerPct = usedPct > 0 ? (distKm / usedPct).toFixed(2) : '-';
+            state.tripHistory.unshift({
+                date: dateStr,
+                profile,
+                distKm: Number(distKm.toFixed(2)),
+                durSec: durMin * 60,
+                usedPct,
+                kmPerPct
+            });
+            if (!state.odoByProfile) state.odoByProfile = { ab: 0, single_ab: 0, c: 0, swap: 0 };
+            state.odoByProfile[profile] = (state.odoByProfile[profile] || 0) + distKm;
+            persistExtrasState();
+            document.getElementById('manual-dist').value = '';
+            document.getElementById('manual-dur').value = '';
+            document.getElementById('manual-pct').value = '';
+            openHistoryModal();
+            updateTelemetryUI();
+            showToast('Trip manual ditambahkan!');
+        }
+
         function openHistoryModal() {
             const odoGrid = document.getElementById('odo-summary-grid');
             const listEl = document.getElementById('trip-history-list');
+            const form = document.getElementById('manual-log-form');
+            if (form) form.classList.add('hidden');
             const labels = { single_ab: 'Single A/B', c: 'Single C', ab: 'Pararel A+B', swap: 'Swap Battery' };
 
             if (odoGrid) {
