@@ -287,8 +287,8 @@
                     </div>
 
                     <!-- Busur Melingkar Speedometer Diperlebar Penuh & Terkunci -->
-                    <div class="relative w-full h-28 sm:h-32 flex items-end justify-center -mb-1 min-w-0">
-                        <svg viewBox="0 0 360 155" class="w-full h-full overflow-visible" preserveAspectRatio="xMidYMid meet">
+                    <div class="relative w-full h-32 sm:h-36 flex items-end justify-center min-w-0">
+                        <svg viewBox="0 0 360 175" class="w-full h-full overflow-visible" preserveAspectRatio="xMidYMid meet">
                             <defs>
                                 <linearGradient id="speedArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                                     <stop offset="0%" stop-color="#3B82F6" />
@@ -297,14 +297,14 @@
                                     <stop offset="100%" stop-color="#EF4444" />
                                 </linearGradient>
                             </defs>
-                            <path id="speed-gauge-track" d="M 24 142 A 156 122 0 0 1 336 142"
+                            <path id="speed-gauge-track" d="M 24 152 A 156 122 0 0 1 336 152"
                                   fill="none" stroke="#1E293B" stroke-width="20" stroke-linecap="round" />
                             <path id="speed-gauge-arc"
-                                  d="M 24 142 A 156 122 0 0 1 336 142"
+                                  d="M 24 152 A 156 122 0 0 1 336 152"
                                   fill="none" stroke="#64748B" stroke-width="20" stroke-linecap="round"
                                   stroke-dasharray="452" stroke-dashoffset="452" />
                         </svg>
-                        <div class="absolute inset-0 flex flex-col items-center justify-end pb-0.5 gap-0.5">
+                        <div class="absolute inset-0 flex flex-col items-center justify-end pb-1.5 gap-0.5">
                             <span id="speed-display" class="font-mono tabular-nums text-6xl sm:text-7xl font-extrabold tracking-tight text-white drop-shadow-[0_0_20px_rgba(16,185,129,0.2)] transition-colors duration-150 leading-none">00</span>
                             <span id="drive-mode-badge" class="inline-block px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-slate-800 text-white border border-slate-600 leading-none">IDLE</span>
                         </div>
