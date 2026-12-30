@@ -490,7 +490,7 @@
             </div>
 
             <!-- Route Info Overlay -->
-            <div id="route-info-card" class="hidden absolute bottom-3 left-3 right-3 sm:right-auto sm:w-80 z-[400] bg-ev-card/95 backdrop-blur-md border border-slate-700 rounded-2xl p-3 pr-16 sm:pr-3 shadow-2xl">
+            <div id="route-info-card" class="hidden absolute bottom-3 left-3 right-16 sm:right-auto sm:w-80 z-[400] bg-ev-card/95 backdrop-blur-md border border-slate-700 rounded-2xl p-3 shadow-2xl">
                 <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
                         <p class="text-[10px] font-bold uppercase tracking-wider text-blue-400 flex items-center gap-1">
@@ -533,12 +533,12 @@
             </div>
 
             <!-- Recenter GPS Button -->
-            <button id="btn-recenter-gps" onclick="recenterMap()" class="absolute bottom-40 right-3 z-[400] w-11 h-11 rounded-full bg-ev-card/95 backdrop-blur-md border border-slate-700 text-white shadow-xl flex items-center justify-center hover:bg-slate-800 transition" title="Pusatkan ke Lokasi Saya">
+            <button id="btn-recenter-gps" onclick="recenterMap()" class="absolute bottom-6 right-3 z-[400] w-11 h-11 rounded-full bg-ev-card/95 backdrop-blur-md border border-slate-700 text-white shadow-xl flex items-center justify-center hover:bg-slate-800 transition" title="Pusatkan ke Lokasi Saya">
                 <i class="ph-bold ph-crosshair text-xl text-blue-400"></i>
             </button>
 
             <!-- SPKLU / Favorit Bandung Selatan Button -->
-            <button id="btn-stations-fab" onclick="openStationsModal()" class="absolute bottom-52 mb-1 right-3 z-[400] w-11 h-11 rounded-full bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/50 text-white shadow-xl flex items-center justify-center transition" title="SPKLU R2 PLN & Titik Favorit">
+            <button id="btn-stations-fab" onclick="openStationsModal()" class="absolute bottom-20 right-3 z-[400] w-11 h-11 rounded-full bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/50 text-white shadow-xl flex items-center justify-center transition" title="SPKLU R2 PLN & Titik Favorit">
                 <i class="ph-bold ph-charging-station text-xl"></i>
             </button>
 
@@ -981,12 +981,12 @@
             const isRouteVisible = routeCard && !routeCard.classList.contains('hidden');
 
             if (gpsBtn) {
-                gpsBtn.classList.toggle('bottom-44', isRouteVisible);
-                gpsBtn.classList.toggle('bottom-40', !isRouteVisible);
+                gpsBtn.classList.toggle('bottom-3', isRouteVisible);
+                gpsBtn.classList.toggle('bottom-6', !isRouteVisible);
             }
             if (fabBtn) {
-                fabBtn.classList.toggle('bottom-60', isRouteVisible);
-                fabBtn.classList.toggle('bottom-52', !isRouteVisible);
+                fabBtn.classList.toggle('bottom-[4.25rem]', isRouteVisible);
+                fabBtn.classList.toggle('bottom-20', !isRouteVisible);
             }
         }
 
