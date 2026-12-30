@@ -581,6 +581,16 @@
                 <p class="text-[11px] text-slate-400">Batas aman berhenti di <strong id="label-safe-limit" class="text-amber-400">12%</strong>.</p>
 
                 <div>
+                    <label class="block font-semibold text-slate-300 mb-1.5">Karakter Suara EV (Active Sound)</label>
+                    <select id="input-ev-sound-type" onchange="changeEvSoundType(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs font-semibold focus:outline-none focus:border-emerald-500">
+                        <option value="futuristic">1. Sci-Fi Futuristic (Harmoni Synth)</option>
+                        <option value="bass">2. Low Bass Hum (Subwoofer Lembut)</option>
+                        <option value="sport">3. Sport Turbine (Desing Motor Balap)</option>
+                        <option value="pulse">4. Cyber Pulse (Frekuensi Ganda)</option>
+                    </select>
+                </div>
+
+                <div>
                     <label class="block font-semibold text-slate-300 mb-1.5">Nomor WA Darurat (Crash Guard)</label>
                     <input type="tel" id="input-emergency-phone" placeholder="6281234567890" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono text-white">
                     <p class="text-[10px] text-slate-400 mt-1">Otomatis dipakai saat hitung mundur 15 detik Crash Guard selesai atau ditekan.</p>
@@ -881,6 +891,7 @@
             currentPitchDeg: 0,
             hudActive: false,
             soundActive: false,
+            soundType: 'futuristic',
             odoByProfile: { ab: 0, single_ab: 1.25, c: 23.63, swap: 0 },
             tripHistory: [
                 { date: '30/12 07:56', profile: 'single_ab', distKm: 1.25, durSec: 340, usedPct: 3, kmPerPct: '0.42' },
@@ -899,7 +910,7 @@
         let toastTimeout = null;
 
         // Web Audio Active EV Sound & Crash Guard timers
-        let audioCtx = null, oscMain = null, gainNode = null, crashTimer = null, crashSecLeft = 15;
+        let audioCtx = null, oscMain = null, oscSub = null, gainNode = null, crashTimer = null, crashSecLeft = 15;
 
         async function requestWakeLock() {
             if (!('wakeLock' in navigator)) return;
@@ -1814,6 +1825,8 @@
             document.getElementById('input-max-range').value = state.maxRangeKm;
             document.getElementById('input-load-kg').value = state.loadWeightKg;
             document.getElementById('input-cutoff').value = state.bmsCutoffPct;
+            const soundSel = document.getElementById('input-ev-sound-type');
+            if (soundSel) soundSel.value = state.soundType || 'futuristic';
             document.getElementById('input-emergency-phone').value = state.emergencyPhone || '';
             selectSpare(tempSpare);
             updateProfileButtonsUI();
@@ -1926,6 +1939,8 @@
             state.loadWeightKg = Math.min(250, Math.max(100, parseInt(document.getElementById('input-load-kg').value) || 160));
             state.bmsCutoffPct = Math.min(50, Math.max(0, parseInt(document.getElementById('input-cutoff').value) || 10));
             state.safetySparePct = tempSpare;
+            const soundSel = document.getElementById('input-ev-sound-type');
+            if (soundSel) state.soundType = soundSel.value;
             state.emergencyPhone = (document.getElementById('input-emergency-phone').value || '').replace(/\D/g, '');
             persistSettings();
             persistExtrasState();
@@ -2335,18 +2350,23 @@
                     const AudioCtx = window.AudioContext || window.webkitAudioContext;
                     audioCtx = new AudioCtx();
                     oscMain = audioCtx.createOscillator();
+                    oscSub = audioCtx.createOscillator();
                     gainNode = audioCtx.createGain();
-                    oscMain.type = 'sawtooth';
-                    oscMain.frequency.value = 60;
                     gainNode.gain.value = 0.001;
                     oscMain.connect(gainNode);
+                    oscSub.connect(gainNode);
                     gainNode.connect(audioCtx.destination);
                     oscMain.start();
+                    oscSub.start();
                     state.soundActive = true;
+                    applyEvSoundProfile();
+                    updateEvSoundPitch(state.currentSpeedKmh || 0);
                     showToast('Active EV Sound aktif.');
                 } else {
                     if (audioCtx) audioCtx.close();
                     audioCtx = null;
+                    oscMain = null;
+                    oscSub = null;
                     state.soundActive = false;
                     showToast('Active EV Sound dimatikan.');
                 }
@@ -2356,11 +2376,61 @@
             }
         }
 
+        function applyEvSoundProfile() {
+            if (!oscMain || !oscSub) return;
+            const type = state.soundType || 'futuristic';
+            if (type === 'bass') {
+                oscMain.type = 'sine';
+                oscSub.type = 'triangle';
+            } else if (type === 'sport') {
+                oscMain.type = 'sawtooth';
+                oscSub.type = 'sawtooth';
+            } else if (type === 'pulse') {
+                oscMain.type = 'square';
+                oscSub.type = 'sine';
+            } else {
+                oscMain.type = 'triangle';
+                oscSub.type = 'sine';
+            }
+        }
+
+        function changeEvSoundType(type) {
+            state.soundType = type;
+            persistExtrasState();
+            if (state.soundActive) {
+                applyEvSoundProfile();
+                updateEvSoundPitch(state.currentSpeedKmh || 25);
+            }
+            showToast('Karakter suara EV diperbarui.');
+        }
+
         function updateEvSoundPitch(spd) {
-            if (!state.soundActive || !audioCtx || !oscMain || !gainNode) return;
+            if (!state.soundActive || !audioCtx || !oscMain || !oscSub || !gainNode) return;
             const now = audioCtx.currentTime;
-            oscMain.frequency.setTargetAtTime(spd < 1.5 ? 55 : Math.min(420, 65 + spd * 4.2), now, 0.08);
-            gainNode.gain.setTargetAtTime(spd < 1.5 ? 0.005 : Math.min(0.08, 0.015 + spd * 0.0009), now, 0.08);
+            const type = state.soundType || 'futuristic';
+            let baseFreq = 60, subFreq = 120, targetGain = 0.015;
+
+            if (type === 'bass') {
+                baseFreq = spd < 1.5 ? 45 : Math.min(220, 50 + spd * 2.4);
+                subFreq = baseFreq * 1.5;
+                targetGain = spd < 1.5 ? 0.008 : Math.min(0.11, 0.025 + spd * 0.0012);
+            } else if (type === 'sport') {
+                baseFreq = spd < 1.5 ? 70 : Math.min(520, 85 + spd * 5.8);
+                subFreq = baseFreq * 2.0;
+                targetGain = spd < 1.5 ? 0.005 : Math.min(0.07, 0.015 + spd * 0.0008);
+            } else if (type === 'pulse') {
+                baseFreq = spd < 1.5 ? 55 : Math.min(360, 65 + spd * 3.8);
+                subFreq = baseFreq * 1.25;
+                targetGain = spd < 1.5 ? 0.004 : Math.min(0.06, 0.012 + spd * 0.0007);
+            } else {
+                baseFreq = spd < 1.5 ? 65 : Math.min(440, 75 + spd * 4.5);
+                subFreq = baseFreq * 1.5;
+                targetGain = spd < 1.5 ? 0.006 : Math.min(0.09, 0.02 + spd * 0.001);
+            }
+
+            oscMain.frequency.setTargetAtTime(baseFreq, now, 0.08);
+            oscSub.frequency.setTargetAtTime(subFreq, now, 0.08);
+            gainNode.gain.setTargetAtTime(targetGain, now, 0.08);
         }
 
         function calibrateTilt() {
@@ -2557,6 +2627,7 @@
                 localStorage.setItem('evnav_extras', JSON.stringify({
                     emergencyPhone: state.emergencyPhone,
                     tiltOffsetDeg: state.tiltOffsetDeg,
+                    soundType: state.soundType,
                     odoByProfile: state.odoByProfile,
                     tripHistory: state.tripHistory,
                     favoriteStations: state.favoriteStations
@@ -2571,6 +2642,7 @@
                 const d = JSON.parse(raw);
                 if (typeof d.emergencyPhone === 'string') state.emergencyPhone = d.emergencyPhone;
                 if (typeof d.tiltOffsetDeg === 'number') state.tiltOffsetDeg = d.tiltOffsetDeg;
+                if (typeof d.soundType === 'string') state.soundType = d.soundType;
                 if (d.odoByProfile) state.odoByProfile = { ab: 0, single_ab: 1.25, c: 23.63, swap: 0, ...d.odoByProfile };
                 if (Array.isArray(d.tripHistory) && d.tripHistory.length > 0) state.tripHistory = d.tripHistory;
                 if (Array.isArray(d.favoriteStations)) state.favoriteStations = d.favoriteStations;
