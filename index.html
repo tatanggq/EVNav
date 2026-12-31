@@ -627,6 +627,11 @@
                 <i class="ph-bold ph-charging-station text-xl"></i>
             </button>
 
+            <!-- Recenter GPS Button -->
+            <button id="btn-recenter-gps" onclick="recenterMap()" class="absolute bottom-6 right-3 z-[400] w-11 h-11 rounded-full bg-ev-card/95 backdrop-blur-md border border-slate-700 text-blue-400 shadow-xl flex items-center justify-center hover:bg-slate-800 active:scale-95 transition" title="Fokus ke Posisi GPS Saya">
+                <i class="ph-bold ph-crosshair text-xl"></i>
+            </button>
+
             <!-- Leaflet Map Container -->
             <div id="map" class="w-full h-full z-10"></div>
         </section>
@@ -640,19 +645,19 @@
                 <button onclick="closeArDashcamModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white"><i class="ph-bold ph-x text-lg"></i></button>
             </div>
             <div class="relative bg-black aspect-video flex items-center justify-center overflow-hidden">
-                <video id="ar-dashcam-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
-                <div class="absolute inset-0 pointer-events-none flex flex-col justify-between p-3 bg-gradient-to-b from-black/50 via-transparent to-black/65">
-                    <div class="flex items-center justify-between text-[10px] font-mono text-white">
-                        <span id="ar-rec-badge" class="hidden px-2 py-0.5 rounded bg-red-600 font-bold animate-pulse">● REC</span>
-                        <span id="ar-nav-hint" class="px-2 py-0.5 rounded bg-black/60 border border-cyan-500/40 text-cyan-300 truncate max-w-[65%]">Lurus • Siap</span>
-                        <span id="ar-batt-badge" class="px-2 py-0.5 rounded bg-black/60 border border-emerald-500/40 text-emerald-400">100%</span>
+                <!-- Baris 2: Bar Baterai -->
+                <div class="relative w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700/80">
+                    <div id="bar-level" class="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-300 ease-out" style="width: 100%"></div>
+                </div>
+
+                <!-- Baris 2b: Live Energy / Regen Flow Bar (G-Force / Throttle) -->
+                <div class="relative w-full h-1.5 bg-slate-900/80 rounded-full overflow-hidden flex items-center" title="Aliran Daya (Kiri: Regen/Cruise • Kanan: Akselerasi)">
+                    <div class="w-1/2 h-full flex justify-end">
+                        <div id="bar-regen" class="h-full bg-blue-400 shadow-[0_0_8px_#3B82F6] transition-all duration-150" style="width: 0%"></div>
                     </div>
-                    <div class="flex items-end justify-between">
-                        <div>
-                            <p id="ar-speed-display" class="font-mono text-5xl font-black text-white leading-none drop-shadow">00</p>
-                            <p class="text-[9px] font-bold text-cyan-300 tracking-widest mt-0.5">KM/J • LIVE AR</p>
-                        </div>
-                        <p id="ar-coords-display" class="font-mono text-[9px] text-slate-200 bg-black/50 px-2 py-1 rounded">-7.0336, 107.5832</p>
+                    <div class="w-[2px] h-full bg-slate-600 z-10 shrink-0"></div>
+                    <div class="w-1/2 h-full flex justify-start">
+                        <div id="bar-power" class="h-full bg-emerald-400 shadow-[0_0_8px_#10B981] transition-all duration-150" style="width: 0%"></div>
                     </div>
                 </div>
             </div>
@@ -3027,154 +3032,150 @@
                 speedEl.className = `font-mono tabular-nums text-[5.25rem] sm:text-[6.25rem] font-extrabold tracking-normal scale-x-110 origin-center transition-colors duration-150 leading-none ${colorCls}`;
                 speedEl.style.textShadow = glowShadow;
             }
-            if (badgeEl) { badgeEl.textContent = mode; badgeEl.className = `inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border leading-none translate-y-1.5 ${badgeCls}`; }
-            if (labelEl) { labelEl.textContent = label; labelEl.className = `text-[10px] font-extrabold leading-tight truncate ${colorCls}`; }
-            if (whEl) whEl.textContent = wh;
 
-            const hudMode = document.getElementById('hud-mode-label');
-            const hudNum = document.getElementById('hud-speed-num');
-            const hudSub = document.getElementById('hud-sub-info');
-            if (hudMode) { hudMode.textContent = mode; hudMode.className = `text-2xl font-black tracking-widest uppercase mb-2 ${colorCls}`; }
-            if (hudNum) { hudNum.className = `font-mono tabular-nums text-7xl sm:text-8xl leading-none font-black ${colorCls}`; }
-            if (hudSub) hudSub.textContent = `${state.currentPitchDeg >= 0 ? '+' : ''}${state.currentPitchDeg.toFixed(1)}° • ${wh}`;
-
-            const tiltEl = document.getElementById('tilt-display');
-            if (tiltEl) {
-                const pitch = state.currentPitchDeg;
-                tiltEl.textContent = `${pitch >= 0 ? '+' : ''}${pitch.toFixed(1)}°`;
-                let tiltColor = 'text-emerald-400';
-                if (pitch >= 6) tiltColor = 'text-red-400';
-                else if (pitch >= 2.5) tiltColor = 'text-amber-400';
-                else if (pitch <= -6) tiltColor = 'text-fuchsia-400';
-                else if (pitch <= -2.5) tiltColor = 'text-blue-400';
-                tiltEl.className = `font-mono font-bold ${tiltColor}`;
-                const tiltIcon = tiltEl.previousElementSibling;
-                if (tiltIcon) tiltIcon.className = `ph-bold ph-compass ${tiltColor}`;
+            // Update Live Energy / Regen Bar
+            const barPower = document.getElementById('bar-power');
+            const barRegen = document.getElementById('bar-regen');
+            if (barPower && barRegen) {
+                if (spd < 1.5) {
+                    barPower.style.width = '0%';
+                    barRegen.style.width = '0%';
+                } else if (accel < -0.5) {
+                    barPower.style.width = '0%';
+                    barRegen.style.width = `${Math.min(100, Math.abs(accel) * 28)}%`;
+                } else {
+                    barRegen.style.width = '0%';
+                    const powerPct = Math.min(100, Math.max(12, (spd / 70) * 85 + Math.max(0, accel * 10)));
+                    barPower.style.width = `${powerPct}%`;
+                    barPower.className = spd > 59
+                        ? 'h-full bg-red-500 shadow-[0_0_10px_#EF4444] transition-all duration-150'
+                        : (spd > 40 ? 'h-full bg-amber-400 shadow-[0_0_8px_#F59E0B] transition-all duration-150' : 'h-full bg-emerald-400 shadow-[0_0_8px_#10B981] transition-all duration-150');
+                }
             }
-            updateEvSoundPitch(spd);
-        }
 
-        function syncRouteBatteryStatus() {
-            if (state.routeCoords && state.routeCoords.length > 1) {
-                updateRouteRemainingUI();
+            if (badgeEl) {
+                badgeEl.innerText = mode;
+                badgeEl.className = `inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border leading-none ${badgeCls}`;
             }
+            if (labelEl) {
+                labelEl.innerText = label;
+                labelEl.className = `text-[10px] font-extrabold leading-tight truncate transition-colors duration-150 ${colorCls}`;
+            }
+            if (whEl) {
+                whEl.innerText = wh;
+                whEl.className = `font-mono text-[10px] font-bold leading-tight truncate transition-colors duration-150 ${spd < 1.5 ? 'text-slate-400' : colorCls}`;
+            }
+
+            const hudModeEl = document.getElementById('hud-mode-label');
+            const hudSubEl = document.getElementById('hud-sub-info');
+            if (hudModeEl) hudModeEl.innerText = mode;
+            if (hudSubEl) hudSubEl.innerText = `${(state.currentPitchDeg || 0).toFixed(1)}° • ${wh}`;
         }
 
         function updateUI() {
+            const effRangeKm = getEffectiveMaxRangeKm();
             const safeLimitPct = Math.min(100, state.bmsCutoffPct + state.safetySparePct);
             const usableSpan = Math.max(1, 100 - safeLimitPct);
             const displaySafePct = Math.max(0, Math.min(100, Math.round(((state.battPct - safeLimitPct) / usableSpan) * 100)));
 
-            const effRangeKm = getEffectiveMaxRangeKm();
-            const safeRangeLeftKm = (Math.max(0, state.battPct - safeLimitPct) / 100) * effRangeKm;
-            const totalRangeLeftKm = (Math.max(0, state.battPct) / 100) * effRangeKm;
+            const safeRangeKm = (Math.max(0, state.battPct - safeLimitPct) / 100) * effRangeKm;
+            const totalRangeKm = (Math.max(0, state.battPct) / 100) * effRangeKm;
 
-            const battEl = document.getElementById('batt-percent-display');
-            const battUnitEl = document.getElementById('batt-percent-unit');
-            const cockpitEl = document.getElementById('cockpit-card');
-            const realEl = document.getElementById('batt-real-display');
-            const barEl = document.getElementById('bar-level');
-            const iconEl = document.getElementById('battery-icon');
-            const alertEl = document.getElementById('alert-banner');
-            const alertTitle = document.getElementById('alert-title');
-            const alertDesc = document.getElementById('alert-desc');
+            const battDisplay = document.getElementById('batt-percent-display');
+            const battUnit = document.getElementById('batt-percent-unit');
+            const battReal = document.getElementById('batt-real-display');
+            const battIcon = document.getElementById('battery-icon');
+            const barLevel = document.getElementById('bar-level');
+            const cockpitCard = document.getElementById('cockpit-card');
+            const alertBanner = document.getElementById('alert-banner');
 
-            if (battEl) battEl.innerText = displaySafePct;
-            if (realEl) realEl.innerText = `${Math.round(state.battPct)}%`;
-            if (barEl) barEl.style.width = `${displaySafePct}%`;
-            document.getElementById('range-safe-display').innerText = safeRangeLeftKm.toFixed(1);
-            document.getElementById('range-total-display').innerText = `${totalRangeLeftKm.toFixed(1)} km`;
-            document.getElementById('safe-limit-pct').innerText = `${safeLimitPct}%`;
-            document.getElementById('bms-badge').innerText = `Cut-off: ${state.bmsCutoffPct}% (+${state.safetySparePct}% Spare)`;
+            if (battDisplay) battDisplay.innerText = displaySafePct;
+            if (battReal) battReal.innerText = `${Math.round(state.battPct)}%`;
 
-            const arBatt = document.getElementById('ar-batt-badge');
-            const arCoords = document.getElementById('ar-coords-display');
-            if (arBatt) arBatt.innerText = `${displaySafePct}%`;
-            if (arCoords) arCoords.innerText = `${state.userLat.toFixed(4)}, ${state.userLng.toFixed(4)}`;
+            const safeLimitEl = document.getElementById('safe-limit-pct');
+            if (safeLimitEl) safeLimitEl.innerText = `${safeLimitPct}%`;
 
-            if (displaySafePct === 0) {
-                if (cockpitEl) cockpitEl.classList.add('cockpit-danger-pulse', 'cockpit-critical');
-                if (alertEl) alertEl.classList.remove('hidden');
-                if (alertTitle) alertTitle.innerText = 'SEGERA MENEPI! (Batas Aman 0%)';
-                if (alertDesc) alertDesc.innerText = `Segera menepi atau tukar/cas baterai, mumpung masih ada spare ${state.safetySparePct}% sebelum BMS cut-off di ${state.bmsCutoffPct}%.`;
-            } else if (displaySafePct <= 10) {
-                if (cockpitEl) {
-                    cockpitEl.classList.remove('cockpit-danger-pulse');
-                    cockpitEl.classList.add('cockpit-critical');
-                }
-                if (alertEl) alertEl.classList.remove('hidden');
-                if (alertTitle) alertTitle.innerText = `Baterai Menipis (${displaySafePct}% Aman)`;
-                if (alertDesc) alertDesc.innerText = `Mendekati batas aman 0% (${safeLimitPct}% riil). Segera cari SPKLU atau tukar baterai!`;
+            const bmsBadge = document.getElementById('bms-badge');
+            if (bmsBadge) bmsBadge.innerText = `Cut-off: ${state.bmsCutoffPct}% (+${state.safetySparePct}% Spare)`;
+
+            const rangeSafeEl = document.getElementById('range-safe-display');
+            const rangeTotalEl = document.getElementById('range-total-display');
+            if (rangeSafeEl) rangeSafeEl.innerText = safeRangeKm.toFixed(1);
+            if (rangeTotalEl) rangeTotalEl.innerText = `${totalRangeKm.toFixed(1)} km`;
+
+            if (barLevel) barLevel.style.width = `${displaySafePct}%`;
+
+            if (displaySafePct <= 0) {
+                if (battDisplay) battDisplay.className = 'font-mono text-2xl font-extrabold text-red-500 leading-none';
+                if (battUnit) battUnit.className = 'text-xs font-bold text-red-400';
+                if (battIcon) battIcon.className = 'ph-fill ph-battery-warning-vertical text-red-500 text-base self-center';
+                if (barLevel) barLevel.className = 'h-full bg-red-600 transition-all duration-300 ease-out';
+                if (cockpitCard) cockpitCard.classList.add('cockpit-critical', 'cockpit-danger-pulse');
+                if (alertBanner) alertBanner.classList.remove('hidden');
+            } else if (displaySafePct <= 20) {
+                if (battDisplay) battDisplay.className = 'font-mono text-2xl font-extrabold text-amber-400 leading-none';
+                if (battUnit) battUnit.className = 'text-xs font-bold text-amber-500/80';
+                if (battIcon) battIcon.className = 'ph-fill ph-battery-low-vertical text-amber-400 text-base self-center';
+                if (barLevel) barLevel.className = 'h-full bg-gradient-to-r from-amber-600 to-amber-400 transition-all duration-300 ease-out';
+                if (cockpitCard) cockpitCard.classList.remove('cockpit-critical', 'cockpit-danger-pulse');
+                if (alertBanner) alertBanner.classList.add('hidden');
             } else {
-                if (cockpitEl) cockpitEl.classList.remove('cockpit-danger-pulse', 'cockpit-critical');
-                if (alertEl) alertEl.classList.add('hidden');
+                if (battDisplay) battDisplay.className = 'font-mono text-2xl font-extrabold text-emerald-400 leading-none';
+                if (battUnit) battUnit.className = 'text-xs font-bold text-emerald-500/80';
+                if (battIcon) battIcon.className = 'ph-fill ph-battery-charging-vertical text-emerald-400 text-base self-center';
+                if (barLevel) barLevel.className = 'h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-300 ease-out';
+                if (cockpitCard) cockpitCard.classList.remove('cockpit-critical', 'cockpit-danger-pulse');
+                if (alertBanner) alertBanner.classList.add('hidden');
             }
 
-            if (displaySafePct <= 10) {
-                battEl.className = 'font-mono text-2xl font-extrabold text-red-500 leading-none';
-                if (battUnitEl) battUnitEl.className = 'text-xs font-bold text-red-500';
-                barEl.className = 'h-full bg-gradient-to-r from-red-600 to-red-400 transition-all duration-300 ease-out';
-                iconEl.className = 'ph-fill ph-battery-warning text-red-500 text-base self-center';
-            } else if (displaySafePct <= 25) {
-                battEl.className = 'font-mono text-2xl font-extrabold text-amber-400 leading-none';
-                if (battUnitEl) battUnitEl.className = 'text-xs font-bold text-amber-400';
-                barEl.className = 'h-full bg-gradient-to-r from-amber-600 to-amber-400 transition-all duration-300 ease-out';
-                iconEl.className = 'ph-fill ph-battery-low text-amber-400 text-base self-center';
-            } else {
-                battEl.className = 'font-mono text-2xl font-extrabold text-emerald-400 leading-none';
-                if (battUnitEl) battUnitEl.className = 'text-xs font-bold text-emerald-500/80';
-                barEl.className = 'h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-300 ease-out';
-                iconEl.className = 'ph-fill ph-battery-charging-vertical text-emerald-400 text-base self-center';
-            }
+            const maxSpeedEl = document.getElementById('max-speed');
+            if (maxSpeedEl) maxSpeedEl.innerText = Math.round(state.maxSpeedKmh);
 
-            document.getElementById('max-speed').innerText = Math.round(state.maxSpeedKmh);
+            const tiltEl = document.getElementById('tilt-display');
+            if (tiltEl) tiltEl.innerText = `${(state.currentPitchDeg || 0).toFixed(1)}°`;
+
+            const tempEl = document.getElementById('batt-temp-display');
+            if (tempEl) tempEl.innerText = `${Math.round(state.battTempC || state.ambientTempC || 28)}°C`;
+
+            const voltEl = document.getElementById('batt-volt-display');
+            const estVolt = 52.0 + (state.battPct / 100) * 15.2;
+            if (voltEl) voltEl.innerText = `${estVolt.toFixed(1)}V`;
+
+            const odoEl = document.getElementById('batt-odo-display');
+            const profOdo = (state.odoByProfile && state.odoByProfile[state.activeProfile]) || 0;
+            if (odoEl) odoEl.innerText = `${profOdo.toFixed(1)} km`;
+
             const tripDistEl = document.getElementById('trip-dist');
-            if (tripDistEl) tripDistEl.innerText = state.tripDistanceKm.toFixed(2);
-            const mins = Math.floor(state.tripDurationSec / 60);
-            const secs = Math.floor(state.tripDurationSec % 60);
             const tripTimeEl = document.getElementById('trip-time');
-            if (tripTimeEl) tripTimeEl.innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-            const avgSpeed = state.tripDurationSec > 0 ? Math.round(state.tripDistanceKm / (state.tripDurationSec / 3600)) : 0;
             const tripAvgEl = document.getElementById('trip-avg');
-            if (tripAvgEl) tripAvgEl.innerText = avgSpeed;
+            if (tripDistEl) tripDistEl.innerText = state.tripDistanceKm.toFixed(2);
+            if (tripTimeEl) {
+                const mins = Math.floor(state.tripDurationSec / 60);
+                const secs = state.tripDurationSec % 60;
+                tripTimeEl.innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }
+            if (tripAvgEl) {
+                const avg = state.tripDurationSec > 5 ? (state.tripDistanceKm / (state.tripDurationSec / 3600)) : 0;
+                tripAvgEl.innerText = Math.round(avg);
+            }
 
-            syncRouteBatteryStatus();
-            updateTelemetryUI();
             updateCockpitPowerAndGear();
+            updateEvSoundPitch(state.currentSpeedKmh || 0);
+            updateRouteBatteryCheck();
         }
 
-        // === TELEMETRI, RIWAYAT/ODO & SPKLU FAVORIT ===
-        function persistExtrasState() {
-            try {
-                localStorage.setItem('evnav_extras', JSON.stringify({
-                    emergencyPhone: normalizeEmergencyPhone(state.emergencyPhone),
-                    crashGuardEnabled: state.crashGuardEnabled !== false,
-                    tiltOffsetDeg: state.tiltOffsetDeg,
-                    soundType: state.soundType,
-                    odoByProfile: state.odoByProfile,
-                    tripHistory: state.tripHistory,
-                    favoriteStations: state.favoriteStations,
-                    dailyTargetRp: state.dailyTargetRp,
-                    earningsToday: state.earningsToday,
-                    lastTireOdoKm: state.lastTireOdoKm,
-                    lastBrakeOdoKm: state.lastBrakeOdoKm
-                }));
-            } catch (e) {}
-        }
-
-        // Fix #2: Hanya satu definisi loadExtrasState() yang memuat crashGuardEnabled dan semua state ekstra
         function loadExtrasState() {
             try {
                 const raw = localStorage.getItem('evnav_extras');
                 if (!raw) return;
                 const d = JSON.parse(raw);
-                if (typeof d.emergencyPhone === 'string') state.emergencyPhone = normalizeEmergencyPhone(d.emergencyPhone);
-                if (typeof d.crashGuardEnabled === 'boolean') state.crashGuardEnabled = d.crashGuardEnabled;
-                if (typeof d.tiltOffsetDeg === 'number') state.tiltOffsetDeg = d.tiltOffsetDeg;
-                if (typeof d.soundType === 'string') state.soundType = d.soundType;
-                if (d.odoByProfile) state.odoByProfile = { ab: 0, single_ab: 1.25, c: 23.63, swap: 0, ...d.odoByProfile };
-                if (Array.isArray(d.tripHistory) && d.tripHistory.length > 0) state.tripHistory = d.tripHistory;
+                if (d.odoByProfile) state.odoByProfile = { ...state.odoByProfile, ...d.odoByProfile };
+                if (Array.isArray(d.tripHistory)) state.tripHistory = d.tripHistory;
                 if (Array.isArray(d.favoriteStations)) state.favoriteStations = d.favoriteStations;
+                if (typeof d.emergencyPhone === 'string') state.emergencyPhone = d.emergencyPhone;
+                if (typeof d.crashGuardEnabled === 'boolean') state.crashGuardEnabled = d.crashGuardEnabled;
+                if (typeof d.soundType === 'string') state.soundType = d.soundType;
+                if (typeof d.tiltOffsetDeg === 'number') state.tiltOffsetDeg = d.tiltOffsetDeg;
                 if (typeof d.dailyTargetRp === 'number') state.dailyTargetRp = d.dailyTargetRp;
                 if (Array.isArray(d.earningsToday)) state.earningsToday = d.earningsToday;
                 if (typeof d.lastTireOdoKm === 'number') state.lastTireOdoKm = d.lastTireOdoKm;
@@ -3183,208 +3184,63 @@
             updateGuardStatusUI();
         }
 
+        function persistExtrasState() {
+            try {
+                localStorage.setItem('evnav_extras', JSON.stringify({
+                    odoByProfile: state.odoByProfile,
+                    tripHistory: state.tripHistory,
+                    favoriteStations: state.favoriteStations,
+                    emergencyPhone: state.emergencyPhone,
+                    crashGuardEnabled: state.crashGuardEnabled,
+                    soundType: state.soundType,
+                    tiltOffsetDeg: state.tiltOffsetDeg,
+                    dailyTargetRp: state.dailyTargetRp,
+                    earningsToday: state.earningsToday,
+                    lastTireOdoKm: state.lastTireOdoKm,
+                    lastBrakeOdoKm: state.lastBrakeOdoKm
+                }));
+            } catch (e) {}
+        }
+
         async function fetchAmbientTemperature(lat, lng) {
-            if (state.weatherFetched) return;
             state.weatherFetched = true;
             try {
                 const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current_weather=true`);
                 if (!res.ok) return;
                 const data = await res.json();
-                if (data && data.current_weather && typeof data.current_weather.temperature === 'number') {
-                    const temp = data.current_weather.temperature;
-                    const code = data.current_weather.weathercode || 0;
+                if (data && data.current_weather) {
+                    const temp = Math.round(data.current_weather.temperature);
                     state.ambientTempC = temp;
-                    state.battTempC = Math.max(state.ambientTempC, state.battTempC);
-
-                    const wTemp = document.getElementById('weather-temp');
-                    const wDesc = document.getElementById('weather-desc');
-                    const wIcon = document.getElementById('weather-icon');
-                    const isRain = code >= 51;
-                    if (wTemp) wTemp.innerText = `${Math.round(temp)}°C`;
-                    if (wDesc) wDesc.innerText = isRain ? 'Hujan' : (code >= 3 ? 'Berawan' : 'Cerah');
-                    if (wIcon) wIcon.className = isRain
-                        ? 'ph-fill ph-cloud-rain text-blue-400 text-xs shrink-0'
-                        : 'ph-fill ph-cloud-sun text-amber-400 text-xs shrink-0';
+                    state.battTempC = temp;
+                    const tempEl = document.getElementById('weather-temp');
+                    if (tempEl) tempEl.innerText = `${temp}°C`;
                 }
             } catch (e) {}
         }
 
-        function updateTelemetryUI() {
-            const tempEl = document.getElementById('batt-temp-display');
-            const voltEl = document.getElementById('batt-volt-display');
-            const odoEl = document.getElementById('batt-odo-display');
+        function openHistoryModal() {
+            const totalOdo = Object.values(state.odoByProfile || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+            const totalEl = document.getElementById('maint-total-odo');
+            if (totalEl) totalEl.innerText = `${totalOdo.toFixed(1)} km`;
 
-            const loadFactor = Math.max(0.8, state.loadWeightKg / 160);
-            const targetTemp = state.ambientTempC + Math.min(18, (Math.max(0, state.currentSpeedKmh) / 50) * 12 * loadFactor);
-            state.battTempC += (targetTemp - state.battTempC) * 0.04;
-
-            if (tempEl) {
-                const t = Math.round(state.battTempC);
-                tempEl.innerText = `${t}°C`;
-                tempEl.className = t >= 42
-                    ? 'font-mono text-xs font-bold text-red-500 leading-tight mt-0.5'
-                    : (t >= 36 ? 'font-mono text-xs font-bold text-amber-400 leading-tight mt-0.5' : 'font-mono text-xs font-bold text-emerald-400 leading-tight mt-0.5');
-            }
-
-            if (voltEl) {
-                const restVolt = 52.0 + ((Math.max(0, Math.min(100, state.battPct)) / 100) * 15.2);
-                const sagVolt = state.currentSpeedKmh > 5 ? Math.min(3.2, (state.currentSpeedKmh / 55) * 2.2 * loadFactor) : 0;
-                const liveVolt = Math.max(48.0, restVolt - sagVolt);
-                voltEl.innerText = `${liveVolt.toFixed(1)}V`;
-                voltEl.className = liveVolt <= 54.0
-                    ? 'font-mono text-xs font-bold text-red-400 leading-tight mt-0.5'
-                    : (sagVolt > 1.5 ? 'font-mono text-xs font-bold text-amber-400 leading-tight mt-0.5' : 'font-mono text-xs font-bold text-blue-400 leading-tight mt-0.5');
-            }
-
-            if (odoEl) {
-                const odoKm = (state.odoByProfile && state.odoByProfile[state.activeProfile]) || 0;
-                odoEl.innerText = `${odoKm.toFixed(1)} km`;
-            }
-        }
-
-        function getTotalOdoKm() {
-            return Object.values(state.odoByProfile || {}).reduce((a, b) => a + (Number(b) || 0), 0);
-        }
-
-        function updateDailyTarget() {
-            const val = parseInt(document.getElementById('input-daily-target').value) || 150000;
-            state.dailyTargetRp = Math.max(10000, val);
-            persistExtrasState();
-            renderEarningsInHistory();
-        }
-
-        function resetTodayEarnings() {
-            state.earningsToday = [];
-            persistExtrasState();
-            renderEarningsInHistory();
-            showToast('Rekap pendapatan hari ini direset.');
-        }
-
-        function renderEarningsInHistory() {
-            const total = state.earningsToday.reduce((a, b) => a + (b.amt || 0), 0);
-            const target = Math.max(10000, state.dailyTargetRp || 150000);
-            const pct = Math.min(100, Math.round((total / target) * 100));
+            const earnTotal = (state.earningsToday || []).reduce((a, b) => a + (Number(b.amt) || 0), 0);
+            const earnTotalEl = document.getElementById('hist-earn-total');
+            if (earnTotalEl) earnTotalEl.innerText = formatRp(earnTotal);
+            const target = Math.max(1, state.dailyTargetRp || 150000);
+            const pct = Math.min(100, Math.round((earnTotal / target) * 100));
             const pctEl = document.getElementById('hist-earn-pct');
             const barEl = document.getElementById('hist-earn-bar');
-            const totalEl = document.getElementById('hist-earn-total');
-            const targetInput = document.getElementById('input-daily-target');
-            const listEl = document.getElementById('hist-earn-list');
-
             if (pctEl) pctEl.innerText = `${pct}%`;
             if (barEl) barEl.style.width = `${pct}%`;
-            if (totalEl) totalEl.innerText = formatRp(total);
-            if (targetInput) targetInput.value = target;
-            if (listEl) {
-                listEl.innerHTML = state.earningsToday.length === 0
-                    ? '<p class="text-[10px] text-slate-500">Belum ada pendapatan tercatat hari ini.</p>'
-                    : state.earningsToday.map(e => `<div class="flex justify-between text-[10px] bg-slate-800/60 px-2 py-1 rounded"><span>${e.time} • ${e.note}</span><strong class="font-mono text-emerald-400">+${formatRp(e.amt)}</strong></div>`).join('');
-            }
-        }
 
-        function renderMaintenanceInHistory() {
-            const totalOdo = getTotalOdoKm();
-            const tireSince = Math.max(0, totalOdo - (state.lastTireOdoKm || 0));
-            const brakeSince = Math.max(0, totalOdo - (state.lastBrakeOdoKm || 0));
-
-            const totalEl = document.getElementById('maint-total-odo');
-            const tireEl = document.getElementById('maint-tire-status');
-            const brakeEl = document.getElementById('maint-brake-status');
-            if (totalEl) totalEl.innerText = `${totalOdo.toFixed(1)} km`;
-            if (tireEl) {
-                tireEl.innerText = tireSince >= 500 ? 'Waktunya Tambah!' : `${(500 - tireSince).toFixed(0)} km lagi`;
-                tireEl.className = tireSince >= 500 ? 'font-mono font-bold text-amber-400' : 'font-mono font-bold text-emerald-400';
-            }
-            if (brakeEl) {
-                brakeEl.innerText = brakeSince >= 3000 ? 'Waktunya Servis!' : `${(3000 - brakeSince).toFixed(0)} km lagi`;
-                brakeEl.className = brakeSince >= 3000 ? 'font-mono font-bold text-red-400' : 'font-mono font-bold text-emerald-400';
-            }
-        }
-
-        function resetMaintenance(type) {
-            const totalOdo = getTotalOdoKm();
-            if (type === 'tire') {
-                state.lastTireOdoKm = totalOdo;
-                showToast('Pengingat tambah angin direset (+500 km).');
-            } else {
-                state.lastBrakeOdoKm = totalOdo;
-                showToast('Pengingat servis rem direset (+3.000 km).');
-            }
-            persistExtrasState();
-            renderMaintenanceInHistory();
-        }
-
-        function toggleManualLogForm() {
-            const form = document.getElementById('manual-log-form');
-            if (form) form.classList.toggle('hidden');
-        }
-
-        function addManualTripLog() {
-            const profile = document.getElementById('manual-profile').value;
-            const distKm = parseFloat(document.getElementById('manual-dist').value);
-            const durMin = parseInt(document.getElementById('manual-dur').value) || 0;
-            const usedPct = parseInt(document.getElementById('manual-pct').value) || 0;
-            if (!distKm || distKm <= 0) {
-                showToast('Masukkan jarak (km) yang valid.');
-                return;
-            }
-            const now = new Date();
-            const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-            const kmPerPct = usedPct > 0 ? (distKm / usedPct).toFixed(2) : '-';
-            state.tripHistory.unshift({
-                date: dateStr,
-                profile,
-                distKm: Number(distKm.toFixed(2)),
-                durSec: durMin * 60,
-                usedPct,
-                kmPerPct
-            });
-            if (!state.odoByProfile) state.odoByProfile = { ab: 0, single_ab: 0, c: 0, swap: 0 };
-            state.odoByProfile[profile] = (state.odoByProfile[profile] || 0) + distKm;
-            persistExtrasState();
-            document.getElementById('manual-dist').value = '';
-            document.getElementById('manual-dur').value = '';
-            document.getElementById('manual-pct').value = '';
-            openHistoryModal();
-            updateTelemetryUI();
-            showToast('Trip manual ditambahkan!');
-        }
-
-        function openHistoryModal() {
-            const odoGrid = document.getElementById('odo-summary-grid');
             const listEl = document.getElementById('trip-history-list');
-            const form = document.getElementById('manual-log-form');
-            if (form) form.classList.add('hidden');
-            const labels = { single_ab: 'Single A/B', c: 'Single C', ab: 'Pararel A+B', swap: 'Swap Battery' };
-
-            renderEarningsInHistory();
-            renderMaintenanceInHistory();
-
-            if (odoGrid) {
-                odoGrid.innerHTML = Object.keys(labels).map(k => {
-                    const val = (state.odoByProfile && state.odoByProfile[k]) || 0;
-                    const activeCls = k === state.activeProfile ? 'border-emerald-500/60 bg-emerald-500/10' : 'border-slate-800 bg-slate-900/60';
-                    return `<div class="p-2.5 rounded-xl border ${activeCls}">
-                        <p class="text-[10px] text-slate-400">${labels[k]}</p>
-                        <p class="font-mono text-sm font-bold text-white mt-0.5">${val.toFixed(1)} km</p>
-                    </div>`;
-                }).join('');
-            }
-
             if (listEl) {
-                if (!state.tripHistory || state.tripHistory.length === 0) {
-                    listEl.innerHTML = `<p class="text-center text-slate-500 py-4">Belum ada riwayat trip tersimpan.</p>`;
-                } else {
-                    listEl.innerHTML = state.tripHistory.map(t => {
-                        const m = Math.floor((t.durSec || 0) / 60);
-                        return `<div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between">
-                            <div>
-                                <p class="font-bold text-white">${t.date} • ${labels[t.profile] || t.profile}</p>
-                                <p class="text-[10px] text-slate-400">${t.distKm} km • ${m} mnt • Pakai ${t.usedPct}%</p>
-                            </div>
-                            <span class="font-mono text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg">${t.kmPerPct} km/%</span>
-                        </div>`;
-                    }).join('');
-                }
+                listEl.innerHTML = (state.tripHistory || []).length === 0
+                    ? '<p class="text-slate-500 text-center py-2">Belum ada riwayat trip.</p>'
+                    : state.tripHistory.map(t => `<div class="p-2 rounded-lg bg-slate-900/70 border border-slate-800 flex justify-between items-center">
+                        <div><p class="font-bold text-white">${t.date} • ${t.profile}</p><p class="text-[10px] text-slate-400">${t.distKm} km • ${Math.round((t.durSec || 0) / 60)} mnt</p></div>
+                        <div class="text-right font-mono"><p class="text-amber-400 font-bold">-${t.usedPct}%</p><p class="text-[10px] text-slate-400">${t.kmPerPct} km/%</p></div>
+                    </div>`).join('');
             }
             document.getElementById('history-modal').classList.remove('hidden');
         }
