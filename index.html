@@ -263,6 +263,54 @@
         html:not(.dark) #cockpit-card.cockpit-danger-pulse {
             animation: cockpit-danger-light 1.4s ease-in-out infinite !important;
         }
+
+        /* === 3D PERSPECTIVE MAP (Google Maps / Waze Style) === */
+        #map-section {
+            perspective: 1100px;
+            overflow: hidden;
+            background: #0B0F19;
+        }
+        html:not(.dark) #map-section {
+            background: #CBD5E1;
+        }
+        #map {
+            transform-origin: 50% 72%;
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), filter 0.4s ease;
+            will-change: transform;
+        }
+        #map.map-3d-active {
+            transform: rotateX(48deg) scale(1.38) translateY(-4%);
+        }
+        #map-horizon-fog {
+            opacity: 0;
+            transition: opacity 0.55s ease;
+            background: linear-gradient(to bottom, rgba(11, 15, 25, 0.92) 0%, rgba(11, 15, 25, 0.45) 38%, rgba(11, 15, 25, 0) 100%);
+        }
+        html:not(.dark) #map-horizon-fog {
+            background: linear-gradient(to bottom, rgba(241, 245, 249, 0.95) 0%, rgba(241, 245, 249, 0.45) 38%, rgba(241, 245, 249, 0) 100%);
+        }
+        #map-section.map-3d-on #map-horizon-fog {
+            opacity: 1;
+        }
+
+        /* === 3D NEON GLOW SPEEDOMETER (60 FPS GPU) === */
+        .speed-gauge-3d-wrap {
+            perspective: 520px;
+        }
+        .speed-gauge-3d-svg {
+            transform: rotateX(22deg) translateZ(0);
+            transform-origin: 50% 85%;
+            will-change: transform;
+        }
+        #speed-gauge-arc,
+        #speed-gauge-glow {
+            will-change: stroke-dashoffset, stroke;
+            transform: translateZ(0);
+        }
+        #speed-display {
+            will-change: color, text-shadow;
+            transform: translateZ(0);
+        }
     </style>
 </head>
 <body class="h-[100dvh] w-screen overflow-hidden flex flex-col select-none">
@@ -374,9 +422,9 @@
                         </div>
                     </div>
 
-                    <!-- Kolom Tengah: Busur Melingkar Speedometer -->
-                    <div class="relative w-full h-40 sm:h-44 flex items-end justify-center min-w-0">
-                        <svg viewBox="0 0 360 206" class="w-full h-full overflow-visible" preserveAspectRatio="xMidYMid meet">
+                    <!-- Kolom Tengah: Busur Melingkar Speedometer 3D Neon -->
+                    <div class="speed-gauge-3d-wrap relative w-full h-40 sm:h-44 flex items-end justify-center min-w-0">
+                        <svg viewBox="0 0 360 206" class="speed-gauge-3d-svg w-full h-full overflow-visible" preserveAspectRatio="xMidYMid meet">
                             <defs>
                                 <linearGradient id="speedArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                                     <stop offset="0%" stop-color="#3B82F6" />
@@ -384,15 +432,36 @@
                                     <stop offset="78%" stop-color="#F59E0B" />
                                     <stop offset="100%" stop-color="#EF4444" />
                                 </linearGradient>
+                                <filter id="neonGlowFilter" x="-30%" y="-30%" width="160%" height="160%">
+                                    <feGaussianBlur stdDeviation="7" result="blur" />
+                                    <feMerge>
+                                        <feMergeNode in="blur" />
+                                        <feMergeNode in="SourceGraphic" />
+                                    </feMerge>
+                                </filter>
                             </defs>
+                            <!-- Lapisan Bayangan 3D -->
+                            <path d="M 4 202 A 176 168 0 0 1 356 202"
+                                  fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="28" stroke-linecap="round" />
+                            <!-- Track Utama -->
                             <path id="speed-gauge-track" d="M 4 192 A 176 168 0 0 1 356 192"
                                   fill="none" stroke="#1E293B" stroke-width="26" stroke-linecap="round" />
+                            <!-- Lapisan Neon Glow Halus -->
+                            <path id="speed-gauge-glow"
+                                  d="M 4 192 A 176 168 0 0 1 356 192"
+                                  fill="none" stroke="#64748B" stroke-width="30" stroke-linecap="round"
+                                  stroke-dasharray="560" stroke-dashoffset="560"
+                                  opacity="0.45" filter="url(#neonGlowFilter)" />
+                            <!-- Busur Kecepatan Utama -->
                             <path id="speed-gauge-arc"
                                   d="M 4 192 A 176 168 0 0 1 356 192"
-                                  fill="none" stroke="#64748B" stroke-width="26" stroke-linecap="round"
+                                  fill="none" stroke="#64748B" stroke-width="24" stroke-linecap="round"
                                   stroke-dasharray="560" stroke-dashoffset="560" />
+                            <!-- Highlight Kaca 3D -->
+                            <path d="M 14 186 A 166 158 0 0 1 346 186"
+                                  fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="4" stroke-linecap="round" />
                         </svg>
-                        <div class="absolute inset-0 flex flex-col items-center justify-end pb-1 gap-1.5">
+                        <div class="absolute inset-0 flex flex-col items-center justify-end pb-1 gap-1.5 pointer-events-none">
                             <span id="speed-display" class="font-mono tabular-nums text-[4.75rem] sm:text-[5.75rem] font-extrabold tracking-normal scale-x-110 origin-center text-white drop-shadow-[0_0_20px_rgba(16,185,129,0.2)] transition-colors duration-150 leading-none">00</span>
                             <span id="drive-mode-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-800 text-white border border-slate-600 leading-none">IDLE</span>
                         </div>
@@ -470,7 +539,10 @@
         </section>
 
         <!-- Right / Bottom Panel: Interactive Map & Motorcycle Navigation -->
-        <section class="flex-1 relative min-h-[260px] lg:min-h-0 flex flex-col">
+        <section id="map-section" class="flex-1 relative min-h-[260px] lg:min-h-0 flex flex-col">
+            <!-- Efek Kabut Horizon saat Mode 3D Aktif -->
+            <div id="map-horizon-fog" class="pointer-events-none absolute top-0 left-0 right-0 h-28 z-[15]"></div>
+
             <!-- Turn-by-Turn Navigation Banner -->
             <div id="nav-banner" class="hidden absolute top-3 left-3 right-3 z-[450] bg-emerald-900/95 backdrop-blur-md border border-emerald-500/50 rounded-2xl p-3 shadow-2xl flex items-center gap-2.5">
                 <div class="w-10 h-10 rounded-xl bg-emerald-700/80 flex items-center justify-center shrink-0">
@@ -545,9 +617,9 @@
                 </div>
             </div>
 
-            <!-- Recenter GPS Button -->
-            <button id="btn-recenter-gps" onclick="recenterMap()" class="absolute bottom-6 right-3 z-[400] w-11 h-11 rounded-full bg-ev-card/95 backdrop-blur-md border border-slate-700 text-white shadow-xl flex items-center justify-center hover:bg-slate-800 transition" title="Pusatkan ke Lokasi Saya">
-                <i class="ph-bold ph-crosshair text-xl text-blue-400"></i>
+            <!-- Toggle 3D Perspective Button -->
+            <button id="btn-toggle-3d" onclick="toggleMap3D()" class="absolute bottom-[8.75rem] right-3 z-[400] w-11 h-11 rounded-full bg-ev-card/95 backdrop-blur-md border border-slate-700 text-slate-300 shadow-xl flex items-center justify-center hover:bg-slate-800 font-mono text-xs font-extrabold transition" title="Tampilan Peta 3D Miring">
+                3D
             </button>
 
             <!-- SPKLU / Favorit Bandung Selatan Button -->
@@ -1050,6 +1122,7 @@
             routeCoords: [],
             routeLegDistancesKm: [],
             isNavigating: false,
+            map3DActive: false,
             voiceEnabled: true,
             lastSpokenStepIndex: -1,
             lastSpokenApproachIndex: -1,
@@ -1117,6 +1190,7 @@
             const routeCard = document.getElementById('route-info-card');
             const gpsBtn = document.getElementById('btn-recenter-gps');
             const fabBtn = document.getElementById('btn-stations-fab');
+            const btn3D = document.getElementById('btn-toggle-3d');
             const isRouteVisible = routeCard && !routeCard.classList.contains('hidden');
 
             if (gpsBtn) {
@@ -1127,6 +1201,29 @@
                 fabBtn.classList.toggle('bottom-[4.25rem]', isRouteVisible);
                 fabBtn.classList.toggle('bottom-20', !isRouteVisible);
             }
+            if (btn3D) {
+                btn3D.classList.toggle('bottom-[7.5rem]', isRouteVisible);
+                btn3D.classList.toggle('bottom-[8.75rem]', !isRouteVisible);
+            }
+        }
+
+        function setMap3D(enabled) {
+            state.map3DActive = !!enabled;
+            const mapEl = document.getElementById('map');
+            const mapSection = document.getElementById('map-section');
+            const btn3D = document.getElementById('btn-toggle-3d');
+            if (mapEl) mapEl.classList.toggle('map-3d-active', state.map3DActive);
+            if (mapSection) mapSection.classList.toggle('map-3d-on', state.map3DActive);
+            if (btn3D) {
+                btn3D.className = state.map3DActive
+                    ? 'absolute ' + (btn3D.classList.contains('bottom-[7.5rem]') ? 'bottom-[7.5rem]' : 'bottom-[8.75rem]') + ' right-3 z-[400] w-11 h-11 rounded-full bg-blue-600 border border-blue-400 text-white shadow-lg shadow-blue-500/40 flex items-center justify-center font-mono text-xs font-extrabold transition'
+                    : 'absolute ' + (btn3D.classList.contains('bottom-[7.5rem]') ? 'bottom-[7.5rem]' : 'bottom-[8.75rem]') + ' right-3 z-[400] w-11 h-11 rounded-full bg-ev-card/95 backdrop-blur-md border border-slate-700 text-slate-300 shadow-xl flex items-center justify-center hover:bg-slate-800 font-mono text-xs font-extrabold transition';
+            }
+        }
+
+        function toggleMap3D() {
+            setMap3D(!state.map3DActive);
+            showToast(state.map3DActive ? 'Peta 3D Miring aktif!' : 'Peta 2D Datar aktif.');
         }
 
         async function requestWakeLock() {
@@ -2263,6 +2360,7 @@
             speedAnimStarted = true;
             const speedEl = document.getElementById('speed-display');
             const gaugeArc = document.getElementById('speed-gauge-arc');
+            const gaugeGlow = document.getElementById('speed-gauge-glow');
             const hudArc = document.getElementById('hud-gauge-arc');
             const hudNum = document.getElementById('hud-speed-num');
             const arSpeed = document.getElementById('ar-speed-display');
@@ -2271,7 +2369,7 @@
             function animateSpeed() {
                 const target = state.currentSpeedKmh || 0;
                 const diff = target - state.displayedSpeedKmh;
-                state.displayedSpeedKmh = Math.abs(diff) < 0.08 ? target : state.displayedSpeedKmh + diff * 0.085;
+                state.displayedSpeedKmh = Math.abs(diff) < 0.08 ? target : state.displayedSpeedKmh + diff * 0.12;
 
                 const rounded = Math.max(0, Math.round(state.displayedSpeedKmh));
                 const padded = String(rounded).padStart(2, '0');
@@ -2280,8 +2378,12 @@
                 if (arSpeed) arSpeed.innerText = padded;
 
                 const ratio = Math.max(0, Math.min(1, state.displayedSpeedKmh / 75));
+                const dashOffset = String(totalArcLen * (1 - ratio));
                 if (gaugeArc) {
-                    gaugeArc.style.strokeDashoffset = String(totalArcLen * (1 - ratio));
+                    gaugeArc.style.strokeDashoffset = dashOffset;
+                }
+                if (gaugeGlow) {
+                    gaugeGlow.style.strokeDashoffset = dashOffset;
                 }
                 if (hudArc) {
                     hudArc.style.strokeDashoffset = String(432 * (1 - ratio));
@@ -2600,6 +2702,7 @@
             document.getElementById('nav-banner').classList.remove('hidden');
             const navBtn = document.getElementById('btn-start-nav');
             if (navBtn) navBtn.classList.add('hidden');
+            setMap3D(true);
             requestWakeLock();
             startCompassListener();
             if (state.voiceEnabled) speakNav('Navigasi dimulai');
@@ -2609,6 +2712,7 @@
 
         function stopNavigation() {
             state.isNavigating = false;
+            setMap3D(false);
             stopCompassListener();
             releaseWakeLock();
             document.getElementById('nav-banner').classList.add('hidden');
@@ -2894,29 +2998,35 @@
 
             const speedEl = document.getElementById('speed-display');
             const gaugeArc = document.getElementById('speed-gauge-arc');
+            const gaugeGlow = document.getElementById('speed-gauge-glow');
             const badgeEl = document.getElementById('drive-mode-badge');
             const labelEl = document.getElementById('power-label');
             const whEl = document.getElementById('wh-per-km');
 
-            let mode = 'IDLE', colorCls = 'text-white', strokeHex = '#64748B', badgeCls = 'bg-slate-800 text-white border-slate-600', label = 'PARK / IDLE (0 W)', wh = '~0 Wh/km';
+            let mode = 'IDLE', colorCls = 'text-white', strokeHex = '#64748B', glowShadow = '0 0 18px rgba(148,163,184,0.28)', badgeCls = 'bg-slate-800 text-white border-slate-600', label = 'PARK / IDLE (0 W)', wh = '~0 Wh/km';
             if (spd < 1.5) {
                 mode = 'IDLE';
                 strokeHex = '#94A3B8';
+                glowShadow = '0 0 18px rgba(148,163,184,0.25)';
             } else if (accel < -2.0) {
-                mode = 'CRUISE'; colorCls = 'text-blue-400'; strokeHex = '#3B82F6'; badgeCls = 'bg-blue-500/20 text-blue-300 border-blue-500/40'; label = 'COAST / CRUISE (0 W)'; wh = '~6 Wh/km';
+                mode = 'CRUISE'; colorCls = 'text-blue-400'; strokeHex = '#3B82F6'; glowShadow = '0 0 26px rgba(59,130,246,0.75), 0 0 52px rgba(59,130,246,0.35)'; badgeCls = 'bg-blue-500/20 text-blue-300 border-blue-500/40'; label = 'COAST / CRUISE (0 W)'; wh = '~6 Wh/km';
             } else if (spd <= 40) {
-                mode = 'ECO'; colorCls = 'text-emerald-400'; strokeHex = '#10B981'; badgeCls = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'; label = 'ECO • HEMAT DAYA'; wh = '~22 Wh/km';
+                mode = 'ECO'; colorCls = 'text-emerald-400'; strokeHex = '#10B981'; glowShadow = '0 0 26px rgba(16,185,129,0.75), 0 0 52px rgba(16,185,129,0.35)'; badgeCls = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'; label = 'ECO • HEMAT DAYA'; wh = '~22 Wh/km';
             } else if (spd <= 59) {
-                mode = 'URBAN'; colorCls = 'text-amber-400'; strokeHex = '#F59E0B'; badgeCls = 'bg-amber-500/20 text-amber-300 border-amber-500/40'; label = 'URBAN • SEDANG'; wh = '~34 Wh/km';
+                mode = 'URBAN'; colorCls = 'text-amber-400'; strokeHex = '#F59E0B'; glowShadow = '0 0 26px rgba(245,158,11,0.8), 0 0 52px rgba(245,158,11,0.35)'; badgeCls = 'bg-amber-500/20 text-amber-300 border-amber-500/40'; label = 'URBAN • SEDANG'; wh = '~34 Wh/km';
             } else {
-                mode = 'SPORT'; colorCls = 'text-red-400'; strokeHex = '#EF4444'; badgeCls = 'bg-red-500/20 text-red-300 border-red-500/40'; label = 'SPORT • DAYA TINGGI'; wh = '~48 Wh/km';
+                mode = 'SPORT'; colorCls = 'text-red-400'; strokeHex = '#EF4444'; glowShadow = '0 0 28px rgba(239,68,68,0.85), 0 0 56px rgba(239,68,68,0.4)'; badgeCls = 'bg-red-500/20 text-red-300 border-red-500/40'; label = 'SPORT • DAYA TINGGI'; wh = '~48 Wh/km';
             }
 
             if (gaugeArc) gaugeArc.setAttribute('stroke', strokeHex);
+            if (gaugeGlow) gaugeGlow.setAttribute('stroke', strokeHex);
             const hudArc = document.getElementById('hud-gauge-arc');
             if (hudArc) hudArc.setAttribute('stroke', strokeHex);
 
-            if (speedEl) speedEl.className = `font-mono tabular-nums text-[5.25rem] sm:text-[6.25rem] font-extrabold tracking-normal scale-x-110 origin-center drop-shadow-[0_0_20px_rgba(16,185,129,0.2)] transition-colors duration-150 leading-none ${colorCls}`;
+            if (speedEl) {
+                speedEl.className = `font-mono tabular-nums text-[5.25rem] sm:text-[6.25rem] font-extrabold tracking-normal scale-x-110 origin-center transition-colors duration-150 leading-none ${colorCls}`;
+                speedEl.style.textShadow = glowShadow;
+            }
             if (badgeEl) { badgeEl.textContent = mode; badgeEl.className = `inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border leading-none translate-y-1.5 ${badgeCls}`; }
             if (labelEl) { labelEl.textContent = label; labelEl.className = `text-[10px] font-extrabold leading-tight truncate ${colorCls}`; }
             if (whEl) whEl.textContent = wh;
