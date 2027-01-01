@@ -161,7 +161,7 @@
         #speed-gauge-arc, #speed-gauge-glow { will-change: stroke-dashoffset, stroke; transform: translateZ(0); }
         #speed-display { will-change: color, text-shadow; transform: translateZ(0); }
 
-        /* === REPLAY MAP AMOLIS STYLE === */
+        /* === REPLAY MAP === */
         #replay-map .leaflet-tile-pane { filter: brightness(0.86) contrast(1.1) saturate(0.95); }
         #replay-3d-stage { perspective: 950px; overflow: hidden; background: #000000; }
         #replay-map { transform-origin: center center; transition: transform 0.2s linear; will-change: transform; }
@@ -210,7 +210,7 @@
             <button id="btn-theme-toggle" onclick="toggleTheme()" class="p-1.5 sm:p-2 rounded-lg bg-slate-800 text-amber-400 border border-slate-700 hover:bg-slate-700 transition" title="Ganti Tema Siang / Malam">
                 <i id="icon-theme" class="ph-bold ph-sun text-base sm:text-lg"></i>
             </button>
-            <button id="btn-sim-mode" onclick="toggleSimMode()" class="px-2 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition flex items-center gap-1" title="Mode Simulasi 10x">
+            <button id="btn-sim-mode" onclick="toggleSimMode()" class="px-2 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition flex items-center gap-1" title="Mode Simulasi">
                 <i class="ph-bold ph-flask"></i>
                 <span class="hidden sm:inline">Simulasi</span>
             </button>
@@ -631,23 +631,23 @@
         </div>
     </div>
 
-    <!-- Riwayat Trip & Odometer Modal (Full Analytics ala AMOLIS.ID) -->
+    <!-- Riwayat Trip & Odometer Modal (Full Analytics) -->
     <div id="history-modal" class="hidden fixed inset-0 z-[1050] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-ev-card border border-slate-700 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
             <div class="flex items-center justify-between p-4 border-b border-slate-800 sticky top-0 bg-ev-card z-10">
                 <div class="flex items-center gap-2">
                     <i class="ph-fill ph-clock-counter-clockwise text-blue-400 text-xl"></i>
-                    <div><h2 class="text-sm font-bold text-white leading-tight">Riwayat Trip & Odometer</h2><p class="text-[10px] text-slate-400">Analitik ala AMOLIS.ID & Rekap Harian</p></div>
+                    <div><h2 class="text-sm font-bold text-white leading-tight">Riwayat Trip & Odometer</h2><p class="text-[10px] text-slate-400">Analitik & Rekap Harian</p></div>
                 </div>
                 <button onclick="closeHistoryModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white"><i class="ph-bold ph-x text-lg"></i></button>
             </div>
             <div class="p-4 space-y-4 text-xs">
                 <div class="flex items-center justify-between bg-red-500/10 border border-red-500/30 rounded-xl px-3 py-2">
-                    <span class="text-[11px] text-red-200 font-medium">Uji modal hitung mundur & tombol Batalkan</span>
+                    <span class="text-[11px] text-red-200 font-medium">Uji mode darurat</span>
                     <button type="button" onclick="closeHistoryModal(); triggerCrashAlert();" class="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-[10px]">Tes Darurat</button>
                 </div>
 
-                <!-- Tombol Putar Rekap Animasi ala AMOLIS.ID -->
+                <!-- Tombol Putar Rekap Animasi-->
                 <button type="button" onclick="openTripReplayModal()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg transition">
                     <i class="ph-fill ph-play-circle text-lg"></i> Putar Animasi Rekap Perjalanan
                 </button>
@@ -826,7 +826,7 @@
     <!-- Custom Toast -->
     <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[1100] px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-xs font-semibold shadow-2xl transition-all duration-300 opacity-0 pointer-events-none">Pesan</div>
 
-    <!-- Animated Trip Replay Modal (Upgraded AMOLIS.ID Aesthetic) -->
+    <!-- Animated Trip Replay Modal -->
     <div id="replay-modal" class="hidden fixed inset-0 z-[1090] bg-black flex flex-col">
         <!-- Top Overlay Header with Dark Gradient Backdrop -->
         <div class="flex items-start justify-between p-4 pb-8 bg-gradient-to-b from-black/95 via-black/75 to-transparent absolute top-0 left-0 right-0 z-[1095]">
@@ -901,7 +901,7 @@
 
     <script>
         const DEFAULT_SPKLU_STATIONS = [
-            { name: '🏠 Rumah (SML Blok J No.52)', addr: 'Komp. Sanggar Mas Lestari RT.07/12, Tarajusari, Pameungpeuk', lat: -7.033642, lng: 107.583283, builtin: true },
+            { name: '🏠 Rumah (SML blok J52)', addr: 'Komp. Sanggar Mas Lestari RT.07/12, Tarajusari, Pameungpeuk', lat: -7.033642, lng: 107.583283, builtin: true },
             { name: '⚡ Kopti (Gg. Tempe No.27)', addr: 'Dekat Sintya Mart, Margahayu Utara, Babakan Ciparay', lat: -6.946409, lng: 107.566997, builtin: true },
             { name: 'SPKLU R2 ULP Banjaran', addr: 'Jl. Raya Banjaran Barat No.637', lat: -7.0468, lng: 107.5892, builtin: true },
             { name: 'SPKLU R2 ULP Baleendah', addr: 'Jl. Jaksa Naranata No.1 Baleendah', lat: -7.0056, lng: 107.6247, builtin: true },
@@ -1729,7 +1729,7 @@
             const btn = document.getElementById('btn-ar-record'), badge = document.getElementById('ar-rec-badge');
             if (arRecorder && arRecorder.state === 'recording') {
                 arRecorder.stop(); clearInterval(arCanvasTimer);
-                btn.innerText = 'Mulai Rekam (WebM + Info)'; badge.classList.add('hidden'); return;
+                btn.innerText = 'Mulai Rekam'; badge.classList.add('hidden'); return;
             }
             const video = document.getElementById('ar-dashcam-video');
             const canvas = document.createElement('canvas');
