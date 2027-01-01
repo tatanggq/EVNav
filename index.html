@@ -62,15 +62,15 @@
         /* Tema Siang (Light Mode) */
         html:not(.dark) body { background-color: #F1F5F9; color: #0F172A; }
         html:not(.dark) .bg-ev-dark { background-color: #F1F5F9 !important; }
-        html:not(.dark) .bg-ev-card,
+        html:not(.dark) .bg-ev-card:not(.cockpit-danger-pulse),
         html:not(.dark) .bg-ev-card\/90,
         html:not(.dark) .bg-ev-card\/95 { background-color: rgba(255, 255, 255, 0.95) !important; }
-        html:not(.dark) .border-slate-800,
+        html:not(.dark) .border-slate-800:not(.cockpit-danger-pulse),
         html:not(.dark) .border-slate-700 { border-color: #CBD5E1 !important; }
         html:not(.dark) .text-white { color: #0F172A !important; }
-        html:not(.dark) #nav-banner,
-        html:not(.dark) #nav-banner .text-white,
-        html:not(.dark) #nav-banner i,
+        html:not(.dark) #alert-banner { background-color: rgba(254, 226, 226, 0.95) !important; border-color: rgba(239, 68, 68, 0.8) !important; }
+        html:not(.dark) #alert-title { color: #DC2626 !important; }
+        html:not(.dark) #alert-desc { color: #991B1B !important; }
         html:not(.dark) #btn-start-nav,
         html:not(.dark) #btn-start-nav *,
         html:not(.dark) .bg-blue-600,
@@ -114,11 +114,31 @@
         }
 
         @keyframes cockpit-danger-dark {
-            0%, 100% { background-color: rgba(127, 29, 29, 0.32); border-color: rgba(239, 68, 68, 0.85); }
-            50% { background-color: rgba(69, 10, 10, 0.72); border-color: rgba(248, 113, 113, 1); }
+            0%, 100% {
+                background-color: rgba(127, 29, 29, 0.42);
+                border-color: rgba(239, 68, 68, 0.9);
+                box-shadow: 0 0 18px rgba(239, 68, 68, 0.35);
+            }
+            50% {
+                background-color: rgba(69, 10, 10, 0.82);
+                border-color: rgba(248, 113, 113, 1);
+                box-shadow: 0 0 28px rgba(239, 68, 68, 0.65);
+            }
         }
-        html.dark #cockpit-card.cockpit-danger-pulse { animation: cockpit-danger-dark 1.4s ease-in-out infinite !important; }
-
+        @keyframes cockpit-danger-light {
+            0%, 100% {
+                background-color: rgba(254, 226, 226, 0.98);
+                border-color: rgba(239, 68, 68, 0.95);
+                box-shadow: 0 0 16px rgba(239, 68, 68, 0.35);
+            }
+            50% {
+                background-color: rgba(252, 165, 165, 0.98);
+                border-color: rgba(220, 38, 38, 1);
+                box-shadow: 0 0 26px rgba(220, 38, 38, 0.6);
+            }
+        }
+        html.dark #cockpit-card.cockpit-danger-pulse { animation: cockpit-danger-dark 1.4s ease-in-out infinite; }
+        html:not(.dark) #cockpit-card.cockpit-danger-pulse { animation: cockpit-danger-light 1.4s ease-in-out infinite; }
         /* === 3D PERSPECTIVE MAP === */
         #map-section { overflow: hidden; background: #0B0F19; }
         #map-3d-stage { position: absolute; inset: 0; perspective: 1100px; overflow: hidden; z-index: 1; }
@@ -697,6 +717,31 @@
                     <button type="button" onclick="resetTodayEarnings()" class="text-[10px] font-bold text-red-400 hover:underline">Reset Rekap Hari Ini</button>
                 </div>
 
+                <!-- Ringkasan ODO per Profil (Fitur Asli) -->
+                <div id="odo-summary-grid" class="grid grid-cols-2 gap-1.5"></div>
+
+                <!-- Form Catat Trip Manual (Fitur Asli) -->
+                <div id="manual-log-form" class="hidden bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <p class="font-bold text-slate-200 text-[11px]">+ Catat Trip Manual</p>
+                        <button onclick="toggleManualLogForm()" class="text-[10px] text-slate-400 hover:text-white">Tutup</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="manual-profile" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs">
+                            <option value="single_ab">Single A/B</option>
+                            <option value="c">Single C</option>
+                            <option value="ab">Pararel A+B</option>
+                            <option value="swap">Swap Battery</option>
+                        </select>
+                        <input type="number" id="manual-dist" placeholder="Jarak (km)" step="0.1" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs">
+                        <input type="number" id="manual-dur" placeholder="Durasi (mnt)" step="1" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs">
+                        <input type="number" id="manual-pct" placeholder="Pakai (%)" step="1" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs">
+                    </div>
+                    <button onclick="addManualTripLog()" class="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition">
+                        Simpan ke Riwayat & ODO
+                    </button>
+                </div>
+
                 <!-- Pengingat Perawatan -->
                 <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-1.5">
                     <div class="flex items-center justify-between">
@@ -714,7 +759,10 @@
                 <div>
                     <div class="flex items-center justify-between mb-2">
                         <span class="font-bold text-slate-300 uppercase tracking-wider text-[10px]">Log Perjalanan Terakhir</span>
-                        <button onclick="clearTripHistory()" class="text-[10px] font-bold text-red-400 hover:underline">Hapus Log</button>
+                        <div class="flex items-center gap-3">
+                            <button onclick="toggleManualLogForm()" class="text-[10px] font-bold text-blue-400 hover:underline">+ Manual</button>
+                            <button onclick="clearTripHistory()" class="text-[10px] font-bold text-red-400 hover:underline">Hapus Log</button>
+                        </div>
                     </div>
                     <div id="trip-history-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
                 </div>
@@ -1575,8 +1623,34 @@
             const rangeVal = parseFloat(document.getElementById('input-max-range').value) || 50;
             const loadKg = parseInt(document.getElementById('input-load-kg').value) || 160;
             const effRange = getEffectiveMaxRangeKm(rangeVal, loadKg);
-            document.getElementById('label-batt-pct').innerText = `${pct}%`;
-            document.getElementById('label-safe-limit').innerText = `${cutoff + tempSpare}%`;
+            const safeLimit = Math.min(100, cutoff + tempSpare);
+            const dispPct = Math.max(0, Math.min(100, Math.round(((pct - safeLimit) / Math.max(1, 100 - safeLimit)) * 100)));
+
+            const labelPct = document.getElementById('label-batt-pct');
+            const sliderPct = document.getElementById('input-batt-pct');
+            if (labelPct) {
+                labelPct.innerText = `${pct}%`;
+                if (dispPct <= 10) {
+                    labelPct.className = 'font-mono text-lg font-bold text-red-500 w-14 text-right';
+                } else if (dispPct <= 25) {
+                    labelPct.className = 'font-mono text-lg font-bold text-amber-400 w-14 text-right';
+                } else {
+                    labelPct.className = 'font-mono text-lg font-bold text-emerald-400 w-14 text-right';
+                }
+            }
+            if (sliderPct) {
+                if (dispPct <= 10) {
+                    sliderPct.style.setProperty('--thumb-color', '#EF4444');
+                    sliderPct.style.setProperty('--thumb-shadow', 'rgba(239, 68, 68, 0.5)');
+                } else if (dispPct <= 25) {
+                    sliderPct.style.setProperty('--thumb-color', '#F59E0B');
+                    sliderPct.style.setProperty('--thumb-shadow', 'rgba(245, 158, 11, 0.5)');
+                } else {
+                    sliderPct.style.setProperty('--thumb-color', '#10B981');
+                    sliderPct.style.setProperty('--thumb-shadow', 'rgba(16, 185, 129, 0.45)');
+                }
+            }
+            document.getElementById('label-safe-limit').innerText = `${safeLimit}%`;
             document.getElementById('label-load-kg').innerText = `${loadKg} kg`;
             document.getElementById('label-effective-range').innerText = `${effRange.toFixed(1)} km`;
             const kwh = parseFloat(document.getElementById('input-batt-kwh').value) || 1.8;
@@ -1627,6 +1701,7 @@
                 if (arc) arc.style.strokeDashoffset = off;
                 if (glow) glow.style.strokeDashoffset = off;
                 if (hudArc) hudArc.style.strokeDashoffset = String(432 * (1 - r));
+                updateEvSoundFromSpeed(state.displayedSpeedKmh);
                 updateWebGLCameraOrientation();
                 requestAnimationFrame(tick);
             }
@@ -1759,12 +1834,73 @@
         }
         function toggleVoiceNav() { state.voiceEnabled = !state.voiceEnabled; document.getElementById('icon-voice-nav').className = state.voiceEnabled ? 'ph-bold ph-speaker-high text-base' : 'ph-bold ph-speaker-slash text-base'; }
         function advanceToNextStop() { state.waypoints.shift(); if (!state.waypoints.length) return clearRoute(); renderWaypointMarkers(); recalculateMultiRoute(true); }
+        function speakNav(text) {
+            if (!state.voiceEnabled || !('speechSynthesis' in window) || !text) return;
+            try {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'id-ID';
+                u.rate = 1.02;
+                window.speechSynthesis.speak(u);
+            } catch (e) {}
+        }
+        function getManeuverInfo(step) {
+            const m = step?.maneuver || {};
+            const type = m.type || '';
+            const mod = m.modifier || '';
+            const road = step?.name ? ` ke ${step.name}` : '';
+            if (type === 'arrive') return { text: 'Anda telah tiba di tujuan', icon: 'ph-bold ph-flag-checkered' };
+            if (mod.includes('sharp left')) return { text: `Belok tajam kiri${road}`, icon: 'ph-bold ph-arrow-bend-up-left' };
+            if (mod.includes('slight left')) return { text: `Agak ke kiri${road}`, icon: 'ph-bold ph-arrow-up-left' };
+            if (mod.includes('left')) return { text: `Belok kiri${road}`, icon: 'ph-bold ph-arrow-bend-up-left' };
+            if (mod.includes('sharp right')) return { text: `Belok tajam kanan${road}`, icon: 'ph-bold ph-arrow-bend-up-right' };
+            if (mod.includes('slight right')) return { text: `Agak ke kanan${road}`, icon: 'ph-bold ph-arrow-up-right' };
+            if (mod.includes('right')) return { text: `Belok kanan${road}`, icon: 'ph-bold ph-arrow-bend-up-right' };
+            if (mod.includes('uturn')) return { text: `Putar balik${road}`, icon: 'ph-bold ph-arrow-u-down-left' };
+            return { text: `Lurus mengikuti jalan${road}`, icon: 'ph-bold ph-arrow-up' };
+        }
         function updateNavStep() {
             if (!state.isNavigating || !state.waypoints.length) return;
-            const wp = state.waypoints[0], distM = Math.round(calculateHaversineKm(state.userLat, state.userLng, wp.lat, wp.lng) * 1000);
-            document.getElementById('nav-instruction').innerText = `Menuju ${wp.name}`;
-            document.getElementById('nav-step-dist').innerText = distM >= 1000 ? `${(distM / 1000).toFixed(1)} km` : `${distM} m`;
-            document.getElementById('ar-nav-hint').innerText = `Menuju ${wp.name} (${distM} m)`;
+            const wp = state.waypoints[0];
+            const distToWpM = Math.round(calculateHaversineKm(state.userLat, state.userLng, wp.lat, wp.lng) * 1000);
+            const arrowEl = document.getElementById('nav-arrow-icon');
+            const instEl = document.getElementById('nav-instruction');
+            const distEl = document.getElementById('nav-step-dist');
+            const arHint = document.getElementById('ar-nav-hint');
+            const nextStopBtn = document.getElementById('btn-next-stop');
+            if (nextStopBtn) nextStopBtn.classList.toggle('hidden', state.waypoints.length <= 1 || distToWpM > 120);
+
+            if (state.routeSteps && state.routeSteps.length > 0) {
+                let idx = Math.min(state.currentStepIndex, state.routeSteps.length - 1);
+                let step = state.routeSteps[idx];
+                const loc = step?.maneuver?.location;
+                let stepDistM = loc ? Math.round(calculateHaversineKm(state.userLat, state.userLng, loc[1], loc[0]) * 1000) : distToWpM;
+                if (stepDistM < 25 && idx < state.routeSteps.length - 1) {
+                    state.currentStepIndex = idx + 1;
+                    idx = state.currentStepIndex;
+                    step = state.routeSteps[idx];
+                    const nLoc = step?.maneuver?.location;
+                    stepDistM = nLoc ? Math.round(calculateHaversineKm(state.userLat, state.userLng, nLoc[1], nLoc[0]) * 1000) : distToWpM;
+                }
+                const info = getManeuverInfo(step);
+                if (arrowEl) arrowEl.className = `${info.icon} text-white text-2xl`;
+                if (instEl) instEl.innerText = info.text;
+                if (distEl) distEl.innerText = stepDistM >= 1000 ? `${(stepDistM / 1000).toFixed(1)} km` : `${stepDistM} m`;
+                if (arHint) arHint.innerText = `${info.text} (${stepDistM >= 1000 ? (stepDistM / 1000).toFixed(1) + ' km' : stepDistM + ' m'})`;
+
+                if (idx !== state.lastSpokenStepIndex && stepDistM > 80) {
+                    state.lastSpokenStepIndex = idx;
+                    speakNav(`Dalam ${stepDistM >= 1000 ? (stepDistM / 1000).toFixed(1) + ' kilometer' : stepDistM + ' meter'}, ${info.text}`);
+                } else if (idx !== state.lastSpokenApproachIndex && stepDistM <= 80 && stepDistM >= 15) {
+                    state.lastSpokenApproachIndex = idx;
+                    speakNav(info.text);
+                }
+            } else {
+                if (arrowEl) arrowEl.className = 'ph-bold ph-arrow-up text-white text-2xl';
+                if (instEl) instEl.innerText = `Menuju ${wp.name}`;
+                if (distEl) distEl.innerText = distToWpM >= 1000 ? `${(distToWpM / 1000).toFixed(1)} km` : `${distToWpM} m`;
+                if (arHint) arHint.innerText = `Menuju ${wp.name} (${distToWpM} m)`;
+            }
         }
 
         function toggleHudMode() { state.hudActive = !state.hudActive; document.body.classList.toggle('hud-active', state.hudActive); document.getElementById('hud-overlay').classList.toggle('hidden', !state.hudActive); }
@@ -1772,14 +1908,46 @@
             try {
                 if (!state.soundActive) {
                     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
                     oscMain = audioCtx.createOscillator(); oscSub = audioCtx.createOscillator(); gainNode = audioCtx.createGain();
-                    gainNode.gain.value = 0.001; oscMain.connect(gainNode); oscSub.connect(gainNode); gainNode.connect(audioCtx.destination);
-                    oscMain.start(); oscSub.start(); state.soundActive = true;
-                } else { if (audioCtx) audioCtx.close(); state.soundActive = false; }
+                    oscMain.type = 'sine'; oscSub.type = 'triangle';
+                    gainNode.gain.value = 0.001;
+                    oscMain.connect(gainNode); oscSub.connect(gainNode); gainNode.connect(audioCtx.destination);
+                    oscMain.start(); oscSub.start();
+                    state.soundActive = true;
+                    changeEvSoundType(state.soundType);
+                    showToast('Active EV Sound aktif');
+                } else {
+                    if (audioCtx) audioCtx.close();
+                    audioCtx = null; oscMain = null; oscSub = null; gainNode = null;
+                    state.soundActive = false;
+                    showToast('Active EV Sound nonaktif');
+                }
                 document.getElementById('btn-ev-sound').classList.toggle('text-emerald-400', state.soundActive);
             } catch (e) {}
         }
-        function changeEvSoundType(t) { state.soundType = t; persistExtrasState(); }
+        function changeEvSoundType(t) {
+            state.soundType = t;
+            persistExtrasState();
+            if (!oscMain || !oscSub) return;
+            if (t === 'bass') { oscMain.type = 'sine'; oscSub.type = 'sine'; }
+            else if (t === 'sport') { oscMain.type = 'sawtooth'; oscSub.type = 'triangle'; }
+            else if (t === 'pulse') { oscMain.type = 'square'; oscSub.type = 'sine'; }
+            else { oscMain.type = 'triangle'; oscSub.type = 'sine'; }
+        }
+        function updateEvSoundFromSpeed(spd) {
+            if (!state.soundActive || !audioCtx || !oscMain || !oscSub || !gainNode) return;
+            const now = audioCtx.currentTime;
+            const s = Math.max(0, Math.min(80, spd || 0));
+            const ratio = s / 60;
+            let f1 = 90 + ratio * 240, f2 = 45 + ratio * 120, vol = s < 1.5 ? 0.001 : Math.min(0.14, 0.02 + ratio * 0.1);
+            if (state.soundType === 'bass') { f1 = 55 + ratio * 95; f2 = 28 + ratio * 48; }
+            else if (state.soundType === 'sport') { f1 = 120 + ratio * 380; f2 = 180 + ratio * 520; vol *= 0.6; }
+            else if (state.soundType === 'pulse') { f1 = 110 + ratio * 200; f2 = 55 + ratio * 140; vol *= 0.45; }
+            oscMain.frequency.setTargetAtTime(f1, now, 0.08);
+            oscSub.frequency.setTargetAtTime(f2, now, 0.08);
+            gainNode.gain.setTargetAtTime(vol, now, 0.1);
+        }
         function calibrateTilt() { state.tiltOffsetDeg += state.currentPitchDeg; state.currentPitchDeg = 0; persistExtrasState(); updateUI(); showToast('Kalibrasi 0.0°'); }
         function updateGuardStatusUI() { const el = document.getElementById('guard-status-label'); if (el) { el.textContent = state.crashGuardEnabled ? 'Aktif' : 'Nonaktif'; el.className = state.crashGuardEnabled ? 'text-emerald-400' : 'text-slate-500'; } }
         function triggerCrashAlert() {
@@ -1789,7 +1957,50 @@
         }
         function cancelCrashAlert() { clearInterval(crashTimer); state.lastCrashCancelTs = Date.now(); document.getElementById('crash-modal').classList.add('hidden'); }
         function sendEmergencyWA() { clearInterval(crashTimer); window.open(`https://wa.me/${normalizeEmergencyPhone(state.emergencyPhone)}?text=${encodeURIComponent(`DARURAT EVNav Pro! https://maps.google.com/?q=${state.userLat},${state.userLng}`)}`, '_blank'); document.getElementById('crash-modal').classList.add('hidden'); }
-        function initSafetySensors() {}
+        function initSafetySensors() {
+            if (window.DeviceMotionEvent) {
+                window.addEventListener('devicemotion', (e) => {
+                    if (!state.crashGuardEnabled || state.simMode) return;
+                    const acc = e.accelerationIncludingGravity || e.acceleration;
+                    if (!acc) return;
+                    const g = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2);
+                    if (g > 32 && (Date.now() - state.lastCrashCancelTs > 30000)) {
+                        const modal = document.getElementById('crash-modal');
+                        if (modal && modal.classList.contains('hidden')) triggerCrashAlert();
+                    }
+                }, { passive: true });
+            }
+            if (window.DeviceOrientationEvent) {
+                window.addEventListener('deviceorientation', (e) => {
+                    if (state.currentSpeedKmh >= 5 || e.beta === null || isNaN(e.beta)) return;
+                    const rawPitch = Math.max(-25, Math.min(25, e.beta - 65));
+                    state.smoothedPitchDeg = (state.smoothedPitchDeg * 0.85) + (rawPitch * 0.15);
+                    state.currentPitchDeg = state.smoothedPitchDeg - (state.tiltOffsetDeg || 0);
+                }, { passive: true });
+            }
+        }
+        async function fetchAmbientTemperature(lat, lng) {
+            state.weatherFetched = true;
+            try {
+                const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current_weather=true`);
+                const d = await res.json();
+                if (d?.current_weather) {
+                    const cw = d.current_weather;
+                    state.ambientTempC = state.battTempC = Math.round(cw.temperature);
+                    document.getElementById('weather-temp').innerText = `${state.ambientTempC}°C`;
+                    const code = cw.weathercode ?? 0;
+                    const descEl = document.getElementById('weather-desc');
+                    const iconEl = document.getElementById('weather-icon');
+                    let label = 'Cerah', iconCls = 'ph-fill ph-sun text-amber-400 text-xs shrink-0';
+                    if (code >= 95) { label = 'Badai Petir'; iconCls = 'ph-fill ph-cloud-lightning text-amber-300 text-xs shrink-0'; }
+                    else if (code >= 51) { label = 'Hujan'; iconCls = 'ph-fill ph-cloud-rain text-blue-400 text-xs shrink-0'; }
+                    else if (code >= 45) { label = 'Berkabut'; iconCls = 'ph-fill ph-cloud-fog text-slate-300 text-xs shrink-0'; }
+                    else if (code >= 1 && code <= 3) { label = 'Berawan'; iconCls = 'ph-fill ph-cloud-sun text-amber-400 text-xs shrink-0'; }
+                    if (descEl) descEl.innerText = label;
+                    if (iconEl) iconEl.className = iconCls;
+                }
+            } catch (e) {}
+        }
 
         function updateCockpitPowerAndGear() {
             const spd = state.currentSpeedKmh || 0, accel = spd - state.prevSpeedKmh; state.prevSpeedKmh = spd;
@@ -1815,13 +2026,53 @@
             const effRange = getEffectiveMaxRangeKm(), safeLimit = Math.min(100, state.bmsCutoffPct + state.safetySparePct);
             const dispPct = Math.max(0, Math.min(100, Math.round(((state.battPct - safeLimit) / Math.max(1, 100 - safeLimit)) * 100)));
             const safeKm = (Math.max(0, state.battPct - safeLimit) / 100) * effRange, totKm = (Math.max(0, state.battPct) / 100) * effRange;
-            document.getElementById('batt-percent-display').innerText = dispPct;
+
+            const battEl = document.getElementById('batt-percent-display');
+            const battUnitEl = document.getElementById('batt-percent-unit');
+            const barEl = document.getElementById('bar-level');
+            const iconEl = document.getElementById('battery-icon');
+            const alertEl = document.getElementById('alert-banner');
+            const alertTitle = document.getElementById('alert-title');
+            const alertDesc = document.getElementById('alert-desc');
+            const cockpitCard = document.getElementById('cockpit-card');
+
+            if (battEl) battEl.innerText = dispPct;
             document.getElementById('batt-real-display').innerText = `${Math.round(state.battPct)}%`;
             document.getElementById('range-safe-display').innerText = safeKm.toFixed(1);
             document.getElementById('range-total-display').innerText = `${totKm.toFixed(1)} km`;
-            document.getElementById('bar-level').style.width = `${dispPct}%`;
-            document.getElementById('cockpit-card').classList.toggle('cockpit-danger-pulse', dispPct <= 0);
-            document.getElementById('alert-banner').classList.toggle('hidden', dispPct > 0);
+            if (barEl) barEl.style.width = `${dispPct}%`;
+
+            // Warna bar baterai, ikon, angka %, dan banner peringatan bertingkat (seperti versi sebelumnya)
+            if (dispPct <= 10) {
+                if (battEl) battEl.className = 'font-mono text-lg sm:text-xl font-extrabold text-red-500 leading-none';
+                if (battUnitEl) battUnitEl.className = 'text-[10px] font-bold text-red-500/80';
+                if (barEl) barEl.className = 'h-full bg-gradient-to-r from-red-600 to-red-400 transition-all duration-300 ease-out';
+                if (iconEl) iconEl.className = 'ph-fill ph-battery-warning text-red-500 text-sm self-center';
+                if (alertEl) alertEl.classList.remove('hidden');
+                if (cockpitCard) cockpitCard.classList.toggle('cockpit-danger-pulse', dispPct === 0);
+                if (dispPct === 0) {
+                    if (alertTitle) alertTitle.innerText = 'SEGERA MENEPI! (Batas Aman 0%)';
+                    if (alertDesc) alertDesc.innerText = `Segera menepi atau tukar/cas baterai, mumpung masih ada spare ${state.safetySparePct}% sebelum BMS cut-off di ${state.bmsCutoffPct}%.`;
+                } else {
+                    if (alertTitle) alertTitle.innerText = 'Peringatan Baterai!';
+                    if (alertDesc) alertDesc.innerText = 'Mendekati batas cut-off BMS. Segera cari colokan!';
+                }
+            } else if (dispPct <= 25) {
+                if (battEl) battEl.className = 'font-mono text-lg sm:text-xl font-extrabold text-amber-400 leading-none';
+                if (battUnitEl) battUnitEl.className = 'text-[10px] font-bold text-amber-500/80';
+                if (barEl) barEl.className = 'h-full bg-gradient-to-r from-amber-600 to-amber-400 transition-all duration-300 ease-out';
+                if (iconEl) iconEl.className = 'ph-fill ph-battery-low text-amber-400 text-sm self-center';
+                if (alertEl) alertEl.classList.add('hidden');
+                if (cockpitCard) cockpitCard.classList.remove('cockpit-danger-pulse');
+            } else {
+                if (battEl) battEl.className = 'font-mono text-lg sm:text-xl font-extrabold text-emerald-400 leading-none';
+                if (battUnitEl) battUnitEl.className = 'text-[10px] font-bold text-emerald-500/80';
+                if (barEl) barEl.className = 'h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-300 ease-out';
+                if (iconEl) iconEl.className = 'ph-fill ph-battery-charging-vertical text-emerald-400 text-sm self-center';
+                if (alertEl) alertEl.classList.add('hidden');
+                if (cockpitCard) cockpitCard.classList.remove('cockpit-danger-pulse');
+            }
+
             document.getElementById('max-speed').innerText = Math.round(state.maxSpeedKmh);
             document.getElementById('tilt-display').innerText = `${(state.currentPitchDeg || 0).toFixed(1)}°`;
             document.getElementById('elev-display').innerText = state.lastAltM !== null ? `${Math.round(state.lastAltM)} mdpl` : '-- mdpl';
@@ -1849,16 +2100,9 @@
             } catch (e) {}
             updateGuardStatusUI();
         }
+
         function persistExtrasState() {
             try { localStorage.setItem('evnav_extras', JSON.stringify({ odoByProfile: state.odoByProfile, tripHistory: state.tripHistory, favoriteStations: state.favoriteStations, earningsToday: state.earningsToday, dailyTargetRp: state.dailyTargetRp, emergencyPhone: state.emergencyPhone, crashGuardEnabled: state.crashGuardEnabled, lastTireOdoKm: state.lastTireOdoKm, lastBrakeOdoKm: state.lastBrakeOdoKm })); } catch (e) {}
-        }
-        async function fetchAmbientTemperature(lat, lng) {
-            state.weatherFetched = true;
-            try {
-                const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current_weather=true`);
-                const d = await res.json();
-                if (d?.current_weather) { state.ambientTempC = state.battTempC = Math.round(d.current_weather.temperature); document.getElementById('weather-temp').innerText = `${state.ambientTempC}°C`; }
-            } catch (e) {}
         }
 
         function updateDailyTarget() { state.dailyTargetRp = parseInt(document.getElementById('input-daily-target').value) || 150000; persistExtrasState(); openHistoryModal(); }
@@ -1877,9 +2121,51 @@
             persistExtrasState(); openHistoryModal(); showToast('Pengingat perawatan direset.');
         }
 
+        function toggleManualLogForm() {
+            const form = document.getElementById('manual-log-form');
+            if (form) form.classList.toggle('hidden');
+        }
+
+        function addManualTripLog() {
+            const profile = document.getElementById('manual-profile').value;
+            const distKm = parseFloat(document.getElementById('manual-dist').value) || 0;
+            const durMin = parseInt(document.getElementById('manual-dur').value) || 0;
+            const usedPct = parseInt(document.getElementById('manual-pct').value) || 0;
+            if (distKm <= 0) return showToast('Masukkan jarak (km) yang valid.');
+            const now = new Date();
+            const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')} ${formatNowHM()}`;
+            state.tripHistory.unshift({
+                date: dateStr,
+                profile,
+                distKm: Number(distKm.toFixed(2)),
+                durSec: durMin * 60,
+                usedPct,
+                kmPerPct: usedPct > 0 ? (distKm / usedPct).toFixed(2) : '-'
+            });
+            state.odoByProfile[profile] = (state.odoByProfile[profile] || 0) + distKm;
+            document.getElementById('manual-dist').value = '';
+            document.getElementById('manual-dur').value = '';
+            document.getElementById('manual-pct').value = '';
+            toggleManualLogForm();
+            persistExtrasState();
+            openHistoryModal();
+            updateUI();
+            showToast('Trip manual tersimpan ke Riwayat & ODO!');
+        }
+
         function openHistoryModal() {
             const totalOdo = Object.values(state.odoByProfile).reduce((a, b) => a + (Number(b) || 0), 0);
             document.getElementById('maint-total-odo').innerText = `${totalOdo.toFixed(1)} km`;
+
+            const odoGrid = document.getElementById('odo-summary-grid');
+            if (odoGrid) {
+                const labels = { single_ab: 'Single A/B', c: 'Single C', ab: 'Pararel A+B', swap: 'Swap Battery' };
+                odoGrid.innerHTML = Object.keys(labels).map(k => `<div class="bg-slate-900/70 border border-slate-800 rounded-lg px-2.5 py-1.5 flex justify-between items-center text-[10px]">
+                    <span class="text-slate-400">${labels[k]}</span>
+                    <strong class="font-mono text-white">${(state.odoByProfile[k] || 0).toFixed(1)} km</strong>
+                </div>`).join('');
+            }
+
             const kwhUsed = (state.tripDistanceKm / Math.max(5, getEffectiveMaxRangeKm())) * (state.battKwh || 1.8);
             const elecCost = Math.round(kwhUsed * 1445);
             const whKm = state.tripDistanceKm > 0.05 ? (kwhUsed * 1000) / state.tripDistanceKm : 0;
