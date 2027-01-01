@@ -1,16 +1,25 @@
 {
-  "name": "EVNav Pro",
-  "short_name": "EVNav Pro",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#0B0F19",
-  "theme_color": "#10B981",
-  "orientation": "portrait",
-  "icons": [
-    {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2310B981'/%3E%3Cpath d='M108 32L52 108h42l-10 52 56-76h-42l10-52z' fill='white'/%3E%3C/svg%3E",
-      "sizes": "192x192",
-      "type": "image/svg+xml"
-    }
-  ]
+"name": "EVNav Pro - EV Speedometer & Navigasi",
+"short_name": "EVNav Pro",
+"description": "Speedometer EV, estimasi baterai presisi, navigasi motor, dan analitik perjalanan.",
+"start_url": "/EVNav/",
+"scope": "/EVNav/",
+"display": "standalone",
+"orientation": "portrait",
+"background_color": "#0B0F19",
+"theme_color": "#0B0F19",
+"icons": [
+{
+"src": "https://cdn-icons-png.flaticon.com/192/2983/2983803.png",
+"sizes": "192x192",
+"type": "image/png",
+"purpose": "any"
+},
+{
+"src": "https://cdn-icons-png.flaticon.com/512/2983/2983803.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "any maskable"
+}
+]
 }
