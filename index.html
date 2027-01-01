@@ -161,7 +161,7 @@
         #speed-gauge-arc, #speed-gauge-glow { will-change: stroke-dashoffset, stroke; transform: translateZ(0); }
         #speed-display { will-change: color, text-shadow; transform: translateZ(0); }
 
-        /* === REPLAY MAP === */
+        /* === REPLAY MAP 3D === */
         #replay-map .leaflet-tile-pane { filter: brightness(0.86) contrast(1.1) saturate(0.95); }
         #replay-3d-stage { perspective: 950px; overflow: hidden; background: #000000; }
         #replay-map { transform-origin: center center; transition: transform 0.2s linear; will-change: transform; }
@@ -210,7 +210,7 @@
             <button id="btn-theme-toggle" onclick="toggleTheme()" class="p-1.5 sm:p-2 rounded-lg bg-slate-800 text-amber-400 border border-slate-700 hover:bg-slate-700 transition" title="Ganti Tema Siang / Malam">
                 <i id="icon-theme" class="ph-bold ph-sun text-base sm:text-lg"></i>
             </button>
-            <button id="btn-sim-mode" onclick="toggleSimMode()" class="px-2 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition flex items-center gap-1" title="Mode Simulasi">
+            <button id="btn-sim-mode" onclick="toggleSimMode()" class="px-2 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition flex items-center gap-1" title="Mode Simulasi 10x">
                 <i class="ph-bold ph-flask"></i>
                 <span class="hidden sm:inline">Simulasi</span>
             </button>
@@ -336,7 +336,7 @@
                                 <span id="range-safe-display" class="font-mono text-sm sm:text-base font-extrabold text-white leading-none">44.0</span>
                                 <span class="text-[8.5px] text-slate-400">km</span>
                             </div>
-                            <p class="text-[8.5px] text-slate-400 leading-tight mt-0.5 truncate">Tot: <strong id="range-total-display" class="font-mono text-slate-300">50.0 km</strong></p>
+                            <p class="text-[8px] text-slate-400 leading-tight mt-0.5 truncate">Tot: <strong id="range-total-display" class="font-mono text-slate-300">50.0 km</strong></p>
                         </div>
                     </div>
                 </div>
@@ -631,23 +631,23 @@
         </div>
     </div>
 
-    <!-- Riwayat Trip & Odometer Modal (Full Analytics) -->
+    <!-- Riwayat Trip & Odometer -->
     <div id="history-modal" class="hidden fixed inset-0 z-[1050] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-ev-card border border-slate-700 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
             <div class="flex items-center justify-between p-4 border-b border-slate-800 sticky top-0 bg-ev-card z-10">
                 <div class="flex items-center gap-2">
                     <i class="ph-fill ph-clock-counter-clockwise text-blue-400 text-xl"></i>
-                    <div><h2 class="text-sm font-bold text-white leading-tight">Riwayat Trip & Odometer</h2><p class="text-[10px] text-slate-400">Analitik & Rekap Harian</p></div>
+                    <div><h2 class="text-sm font-bold text-white leading-tight">Riwayat Trip & Odometer</h2><p class="text-[10px] text-slate-400">Analitik Perjalanan & Rekap Harian</p></div>
                 </div>
                 <button onclick="closeHistoryModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white"><i class="ph-bold ph-x text-lg"></i></button>
             </div>
             <div class="p-4 space-y-4 text-xs">
                 <div class="flex items-center justify-between bg-red-500/10 border border-red-500/30 rounded-xl px-3 py-2">
-                    <span class="text-[11px] text-red-200 font-medium">Uji mode darurat</span>
+                    <span class="text-[11px] text-red-200 font-medium">Uji Crush Guard & tombol Batalkan</span>
                     <button type="button" onclick="closeHistoryModal(); triggerCrashAlert();" class="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-[10px]">Tes Darurat</button>
                 </div>
 
-                <!-- Tombol Putar Rekap Animasi-->
+                <!-- Tombol Putar Rekap Animasi -->
                 <button type="button" onclick="openTripReplayModal()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg transition">
                     <i class="ph-fill ph-play-circle text-lg"></i> Putar Animasi Rekap Perjalanan
                 </button>
@@ -748,6 +748,16 @@
                     <div class="flex items-center justify-between">
                         <span class="font-bold text-purple-400 flex items-center gap-1.5"><i class="ph-fill ph-wrench"></i> Pengingat Perawatan (ODO Total)</span>
                         <span id="maint-total-odo" class="font-mono text-[11px] font-bold text-white">0.0 km</span>
+                    </div>
+                    <!-- Sinkronisasi Odometer Riil Speedometer Unit -->
+                    <div class="pt-1.5 pb-1 border-b border-slate-800 space-y-1.5">
+                        <label class="text-[10px] text-slate-400 block">Samakan dengan Odometer Riil Speedometer Unit (km)</label>
+                        <div class="flex gap-1.5">
+                            <input type="number" id="input-unit-odo" step="0.1" min="0" placeholder="Misal: 1245.5" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white text-[11px]">
+                            <button type="button" onclick="syncUnitOdometer()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] shrink-0">Simpan ODO</button>
+                            <button type="button" onclick="resetUnitOdometer()" class="px-2.5 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-400 font-bold text-[10px] shrink-0">Reset</button>
+                        </div>
+                        <p class="text-[9.5px] text-slate-500">ODO unit otomatis bertambah mengikuti jarak GPS dari angka ini.</p>
                     </div>
                     <div class="flex justify-between text-[11px]"><span class="text-slate-300">Tambah Angin (tiap 500 km)</span><span id="maint-tire-status" class="font-mono font-bold text-emerald-400">Aman</span></div>
                     <div class="flex justify-between text-[11px]"><span class="text-slate-300">Servis Rem (tiap 3.000 km)</span><span id="maint-brake-status" class="font-mono font-bold text-emerald-400">Aman</span></div>
@@ -901,7 +911,7 @@
 
     <script>
         const DEFAULT_SPKLU_STATIONS = [
-            { name: '🏠 Rumah (SML blok J52)', addr: 'Komp. Sanggar Mas Lestari RT.07/12, Tarajusari, Pameungpeuk', lat: -7.033642, lng: 107.583283, builtin: true },
+            { name: '🏠 Rumah (SML Blok J52)', addr: 'Komp. Sanggar Mas Lestari RT.07/12, Tarajusari, Pameungpeuk', lat: -7.033642, lng: 107.583283, builtin: true },
             { name: '⚡ Kopti (Gg. Tempe No.27)', addr: 'Dekat Sintya Mart, Margahayu Utara, Babakan Ciparay', lat: -6.946409, lng: 107.566997, builtin: true },
             { name: 'SPKLU R2 ULP Banjaran', addr: 'Jl. Raya Banjaran Barat No.637', lat: -7.0468, lng: 107.5892, builtin: true },
             { name: 'SPKLU R2 ULP Baleendah', addr: 'Jl. Jaksa Naranata No.1 Baleendah', lat: -7.0056, lng: 107.6247, builtin: true },
@@ -942,6 +952,7 @@
             smoothedPitchDeg: 0, tiltOffsetDeg: 0, currentPitchDeg: 0,
             hudActive: false, soundActive: false, soundType: 'futuristic',
             odoByProfile: { ab: 0, single_ab: 1.25, c: 23.63, swap: 0 },
+            unitOdoOffsetKm: 0,
             tripHistory: [
                 { date: '30/12 07:56', profile: 'single_ab', distKm: 1.25, durSec: 340, usedPct: 3, kmPerPct: '0.42' },
                 { date: '30/12 06:47', profile: 'c', distKm: 23.63, durSec: 3841, usedPct: 73, kmPerPct: '0.32' }
@@ -1729,7 +1740,7 @@
             const btn = document.getElementById('btn-ar-record'), badge = document.getElementById('ar-rec-badge');
             if (arRecorder && arRecorder.state === 'recording') {
                 arRecorder.stop(); clearInterval(arCanvasTimer);
-                btn.innerText = 'Mulai Rekam'; badge.classList.add('hidden'); return;
+                btn.innerText = 'Mulai Rekam (WebM + Info)'; badge.classList.add('hidden'); return;
             }
             const video = document.getElementById('ar-dashcam-video');
             const canvas = document.createElement('canvas');
@@ -2043,7 +2054,7 @@
             document.getElementById('range-total-display').innerText = `${totKm.toFixed(1)} km`;
             if (barEl) barEl.style.width = `${dispPct}%`;
 
-            // Warna bar baterai, ikon, angka %, dan banner peringatan bertingkat (seperti versi sebelumnya)
+            // Warna bar baterai, ikon, angka %, dan banner peringatan bertingkat
             if (dispPct <= 10) {
                 if (battEl) battEl.className = 'font-mono text-lg sm:text-xl font-extrabold text-red-500 leading-none';
                 if (battUnitEl) battUnitEl.className = 'text-[10px] font-bold text-red-500/80';
@@ -2079,7 +2090,7 @@
             document.getElementById('elev-display').innerText = state.lastAltM !== null ? `${Math.round(state.lastAltM)} mdpl` : '-- mdpl';
             document.getElementById('batt-temp-display').innerText = `${Math.round(state.battTempC)}°C`;
             document.getElementById('batt-volt-display').innerText = `${(52.0 + (state.battPct / 100) * 15.2).toFixed(1)}V`;
-            document.getElementById('batt-odo-display').innerText = `${(state.odoByProfile[state.activeProfile] || 0).toFixed(1)} km`;
+            document.getElementById('batt-odo-display').innerText = `${getTotalUnitOdoKm().toFixed(1)} km`;
             document.getElementById('trip-dist').innerText = state.tripDistanceKm.toFixed(2);
             document.getElementById('trip-time').innerText = `${String(Math.floor(state.tripDurationSec / 60)).padStart(2, '0')}:${String(state.tripDurationSec % 60).padStart(2, '0')}`;
             document.getElementById('trip-avg').innerText = Math.round(state.tripDurationSec > 5 ? state.tripDistanceKm / (state.tripDurationSec / 3600) : 0);
@@ -2090,6 +2101,7 @@
             try {
                 const d = JSON.parse(localStorage.getItem('evnav_extras') || '{}');
                 if (d.odoByProfile) state.odoByProfile = { ...state.odoByProfile, ...d.odoByProfile };
+                if (typeof d.unitOdoOffsetKm === 'number') state.unitOdoOffsetKm = d.unitOdoOffsetKm;
                 if (Array.isArray(d.tripHistory)) state.tripHistory = d.tripHistory;
                 if (Array.isArray(d.favoriteStations)) state.favoriteStations = d.favoriteStations;
                 if (Array.isArray(d.earningsToday)) state.earningsToday = d.earningsToday;
@@ -2103,7 +2115,36 @@
         }
 
         function persistExtrasState() {
-            try { localStorage.setItem('evnav_extras', JSON.stringify({ odoByProfile: state.odoByProfile, tripHistory: state.tripHistory, favoriteStations: state.favoriteStations, earningsToday: state.earningsToday, dailyTargetRp: state.dailyTargetRp, emergencyPhone: state.emergencyPhone, crashGuardEnabled: state.crashGuardEnabled, lastTireOdoKm: state.lastTireOdoKm, lastBrakeOdoKm: state.lastBrakeOdoKm })); } catch (e) {}
+            try { localStorage.setItem('evnav_extras', JSON.stringify({ odoByProfile: state.odoByProfile, unitOdoOffsetKm: state.unitOdoOffsetKm, tripHistory: state.tripHistory, favoriteStations: state.favoriteStations, earningsToday: state.earningsToday, dailyTargetRp: state.dailyTargetRp, emergencyPhone: state.emergencyPhone, crashGuardEnabled: state.crashGuardEnabled, lastTireOdoKm: state.lastTireOdoKm, lastBrakeOdoKm: state.lastBrakeOdoKm })); } catch (e) {}
+        }
+
+        function getProfileTotalOdoKm() {
+            return Object.values(state.odoByProfile || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+        }
+
+        function getTotalUnitOdoKm() {
+            return Math.max(0, getProfileTotalOdoKm() + (Number(state.unitOdoOffsetKm) || 0));
+        }
+
+        function syncUnitOdometer() {
+            const val = parseFloat(document.getElementById('input-unit-odo')?.value);
+            if (isNaN(val) || val < 0) return showToast('Masukkan angka odometer yang valid.');
+            state.unitOdoOffsetKm = val - getProfileTotalOdoKm();
+            persistExtrasState();
+            updateUI();
+            openHistoryModal();
+            showToast(`ODO unit disamakan ke ${val.toFixed(1)} km`);
+        }
+
+        function resetUnitOdometer() {
+            state.odoByProfile = { ab: 0, single_ab: 0, c: 0, swap: 0 };
+            state.unitOdoOffsetKm = 0;
+            state.lastTireOdoKm = 0;
+            state.lastBrakeOdoKm = 0;
+            persistExtrasState();
+            updateUI();
+            openHistoryModal();
+            showToast('Odometer direset ke 0.0 km');
         }
 
         function updateDailyTarget() { state.dailyTargetRp = parseInt(document.getElementById('input-daily-target').value) || 150000; persistExtrasState(); openHistoryModal(); }
@@ -2117,7 +2158,7 @@
         }
         function resetTodayEarnings() { state.earningsToday = []; persistExtrasState(); openHistoryModal(); }
         function resetMaintenance(type) {
-            const tot = Object.values(state.odoByProfile).reduce((a, b) => a + (Number(b) || 0), 0);
+            const tot = getTotalUnitOdoKm();
             if (type === 'tire') state.lastTireOdoKm = tot; else state.lastBrakeOdoKm = tot;
             persistExtrasState(); openHistoryModal(); showToast('Pengingat perawatan direset.');
         }
@@ -2155,8 +2196,10 @@
         }
 
         function openHistoryModal() {
-            const totalOdo = Object.values(state.odoByProfile).reduce((a, b) => a + (Number(b) || 0), 0);
+            const totalOdo = getTotalUnitOdoKm();
             document.getElementById('maint-total-odo').innerText = `${totalOdo.toFixed(1)} km`;
+            const unitOdoInput = document.getElementById('input-unit-odo');
+            if (unitOdoInput) unitOdoInput.value = totalOdo.toFixed(1);
 
             const odoGrid = document.getElementById('odo-summary-grid');
             if (odoGrid) {
@@ -2223,7 +2266,7 @@
             document.getElementById('stations-list').innerHTML = all.map(s => `<div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-2"><div class="min-w-0"><p class="font-bold text-white truncate">${s.name}</p><p class="text-[10px] text-slate-400 truncate">${s.addr} • ~${calculateHaversineKm(state.userLat, state.userLng, s.lat, s.lng).toFixed(1)} km</p></div><div class="flex items-center gap-1.5 shrink-0"><button onclick="routeToStation(${s.lat}, ${s.lng}, '${s.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-[10px]">Rute</button>${s.favIdx >= 0 ? `<button onclick="deleteFavoriteStation(${s.favIdx})" class="px-2 py-1.5 rounded-lg bg-red-500/20 text-red-400 font-bold text-[10px]">Hapus</button>` : ''}</div></div>`).join('');
         }
 
-        // === ANIMATED TRIP REPLAY (UPGRADED AMOLIS.ID STYLE) ===
+        // === ANIMATED TRIP REPLAY ===
         let replayMap = null, replaySatCleanLayer = null, replaySatHybridLayer = null, replayUseHybrid = false, replay3DActive = true;
         let replayPreviewLine = null, replayGlowLine = null, replayLine = null, replayMarker = null, replayStartMarker = null, replayEndMarker = null;
         let replayTimer = null, replayPoints = [], replayIdx = 0, replayPaused = false, replaySmoothedHeading = 0;
@@ -2366,7 +2409,7 @@
                 icon: L.divIcon({ className: '', html: `<div class="text-xl drop-shadow-lg leading-none">🏁</div>`, iconSize: [22, 22], iconAnchor: [6, 18] })
             }).addTo(replayMap);
 
-            // Moving Marker dengan Floating Badge ala AMOLIS.ID
+            // Moving Marker dengan Floating Badge
             replayMarker = L.marker([first.lat, first.lng], {
                 icon: L.divIcon({ className: '', html: buildReplayBadgeHtml(first), iconSize: [0, 0], iconAnchor: [0, 0] }),
                 zIndexOffset: 1000
