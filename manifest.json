@@ -1,9 +1,10 @@
 {
+"id": "./index.html",
 "name": "EVNav Pro - EV Speedometer & Navigasi",
 "short_name": "EVNav Pro",
 "description": "Speedometer EV, estimasi baterai presisi, navigasi motor, dan analitik perjalanan.",
-"start_url": "/EVNav/",
-"scope": "/EVNav/",
+"start_url": "./index.html",
+"scope": "./",
 "display": "standalone",
 "orientation": "portrait",
 "background_color": "#0B0F19",
@@ -19,7 +20,13 @@
 "src": "./icon.png",
 "sizes": "512x512",
 "type": "image/png",
-"purpose": "any maskable"
+"purpose": "any"
+},
+{
+"src": "./icon.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "maskable"
 }
 ]
 }
