@@ -1,8 +1,8 @@
-const CACHE_NAME = 'evnav-pro-v1';
+const CACHE_NAME = 'evnav-pro-v2';
 const ASSETS_TO_CACHE = [
-  '/EVNav/',
-  '/EVNav/index.html',
-  '/EVNav/manifest.json'
+  './',
+  './index.html',
+  './manifest.json'
 ];
 
 self.addEventListener('install', (event) => {
