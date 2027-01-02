@@ -1,5 +1,7 @@
-... existing code ...
-jobs:
+name: Build EVNav APK
+​on:
+workflow_dispatch:
+​jobs:
 build:
 runs-on: ubuntu-latest
 steps:
