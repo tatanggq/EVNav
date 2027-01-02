@@ -1,0 +1,28 @@
+name: EVNav APK
+on:
+workflow_dispatch:
+jobs:
+build:
+runs-on: ubuntu-latest
+steps:
+- uses: actions/checkout@v4
+- uses: actions/setup-node@v4
+with:
+node-version: 20
+- uses: actions/setup-java@v4
+with:
+distribution: temurin
+java-version: 17
+- name: Prepare web
+run: mkdir -p www && cp index.html manifest.json sw.js www/ && cp icon.png www/ 2>/dev/null || true
+- name: Setup Capacitor
+run: npm init -y && npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor-community/background-geolocation && npx cap init "EVNav Pro" "com.evnav.pro" --web-dir=www && npx cap add android && npx cap sync android
+- name: Permissions
+run: python3 .github/scripts/add_perms.py || true
+- name: Build APK
+run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+- name: Upload APK
+uses: actions/upload-artifact@v4
+with:
+name: EVNav-Pro-debug-apk
+path: android/app/build/outputs/apk/debug/app-debug.apk
