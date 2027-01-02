@@ -13,13 +13,12 @@ node-version: 20
 with:
 distribution: temurin
 java-version: 17
-​- name: Siapkan folder web
-run: mkdir -p www && cp index.html manifest.json sw.js www/ && cp icon.png www/ 2>/dev/null || true
-​- name: Init Capacitor Android
+​- name: Siapkan folder web (www)
+run: mkdir -p www && cp index.html manifest.json sw.js www/ && (cp icon.png www/ || true)
+​- name: Init & Sync Capacitor Android
 run: npm init -y && npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor-community/background-geolocation && npx cap init "EVNav Pro" "com.evnav.pro" --web-dir=www && npx cap add android && npx cap sync android
 ​- name: Tambah izin lokasi
-run: |
-python3 -c 'p="android/app/src/main/AndroidManifest.xml";s=open(p).read();perms=["ACCESS_FINE_LOCATION","ACCESS_COARSE_LOCATION","ACCESS_BACKGROUND_LOCATION","FOREGROUND_SERVICE","FOREGROUND_SERVICE_LOCATION"];add="\n".join(f"    <uses-permission android:name="android.permission.{x}" />" for x in perms if x not in s);open(p,"w").write(s.replace("<application",add+"\n    <application",1))'
+run: python3 .github/scripts/add_perms.py
 ​- name: Build Debug APK
 run: cd android && chmod +x gradlew && ./gradlew assembleDebug
 ​- name: Upload APK Artifact
