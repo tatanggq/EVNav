@@ -1,27 +1,25 @@
-name: Build EVNav APK
-​on:
-workflow_dispatch:
-​jobs:
+... existing code ...
+jobs:
 build:
 runs-on: ubuntu-latest
 steps:
 - uses: actions/checkout@v4
-​- uses: actions/setup-node@v4
+- uses: actions/setup-node@v4
 with:
 node-version: 20
-​- uses: actions/setup-java@v4
+- uses: actions/setup-java@v4
 with:
 distribution: temurin
 java-version: 17
-​- name: Siapkan folder web (www)
+- name: Siapkan folder web (www)
 run: mkdir -p www && cp index.html manifest.json sw.js www/ && (cp icon.png www/ || true)
-​- name: Init & Sync Capacitor Android
+- name: Init & Sync Capacitor Android
 run: npm init -y && npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor-community/background-geolocation && npx cap init "EVNav Pro" "com.evnav.pro" --web-dir=www && npx cap add android && npx cap sync android
-​- name: Tambah izin lokasi
+- name: Tambah izin lokasi
 run: python3 .github/scripts/add_perms.py
-​- name: Build Debug APK
+- name: Build Debug APK
 run: cd android && chmod +x gradlew && ./gradlew assembleDebug
-​- name: Upload APK Artifact
+- name: Upload APK Artifact
 uses: actions/upload-artifact@v4
 with:
 name: EVNav-Pro-debug-apk
