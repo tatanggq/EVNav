@@ -13,42 +13,15 @@ node-version: 20
 with:
 distribution: temurin
 java-version: 17
-​- name: Siapkan folder web (www)
+​- name: Siapkan folder web
+run: mkdir -p www && cp index.html manifest.json sw.js www/ && cp icon.png www/ 2>/dev/null || true
+​- name: Init Capacitor Android
+run: npm init -y && npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor-community/background-geolocation && npx cap init "EVNav Pro" "com.evnav.pro" --web-dir=www && npx cap add android && npx cap sync android
+​- name: Tambah izin lokasi
 run: |
-mkdir -p www
-cp index.html manifest.json sw.js www/
-cp icon.png www/ 2>/dev/null || true
-​- name: Init & Sync Capacitor Android
-run: |
-npm init -y
-npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor-community/background-geolocation
-npx cap init "EVNav Pro" "com.evnav.pro" --web-dir=www
-npx cap add android
-npx cap sync android
-​- name: Tambah izin lokasi latar belakang & foreground service
-run: |
-python3 - << 'EOF'
-path = "android/app/src/main/AndroidManifest.xml"
-with open(path, "r", encoding="utf-8") as f:
-xml = f.read()
-perms = [
-'<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
-'<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
-'<uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />',
-'<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
-'<uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />',
-]
-for p in perms:
-if p not in xml:
-xml = xml.replace("<application", p + "\n    <application", 1)
-with open(path, "w", encoding="utf-8") as f:
-f.write(xml)
-EOF
+python3 -c 'p="android/app/src/main/AndroidManifest.xml";s=open(p).read();perms=["ACCESS_FINE_LOCATION","ACCESS_COARSE_LOCATION","ACCESS_BACKGROUND_LOCATION","FOREGROUND_SERVICE","FOREGROUND_SERVICE_LOCATION"];add="\n".join(f"    <uses-permission android:name="android.permission.{x}" />" for x in perms if x not in s);open(p,"w").write(s.replace("<application",add+"\n    <application",1))'
 ​- name: Build Debug APK
-run: |
-cd android
-chmod +x gradlew
-./gradlew assembleDebug
+run: cd android && chmod +x gradlew && ./gradlew assembleDebug
 ​- name: Upload APK Artifact
 uses: actions/upload-artifact@v4
 with:
